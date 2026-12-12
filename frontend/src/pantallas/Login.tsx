@@ -49,8 +49,8 @@ export default function Login() {
   };
 
   return (
-    <div style={{ minHeight: '100dvh', background: '#fff', display: 'flex', justifyContent: 'center' }}>
-      <main style={{ width: '100%', maxWidth: 440, display: 'flex', flexDirection: 'column', padding: '56px 24px 24px', gap: 32 }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--fondo)', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 'max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom))' }}>
+      <main className="card" style={{ width: '100%', maxWidth: 440, display: 'flex', flexDirection: 'column', padding: '32px 24px 24px', gap: 26 }}>
         <div className="pila" style={{ gap: 20 }}>
           <Marca tamano={44} texto={26} />
           <div>

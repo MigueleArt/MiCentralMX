@@ -483,7 +483,7 @@ export default function PanelPlataforma() {
                 </select>
               </div>
 
-              <section className="card tabla-card">
+              <section className="card tabla-card sa-tabla-escritorio">
                 <div className="tabla-scroll">
                   <table className="tbl">
                     <thead>
@@ -558,6 +558,65 @@ export default function PanelPlataforma() {
                   </table>
                 </div>
               </section>
+
+              <section className="sa-lista-movil" aria-label="Lista de negocios">
+                {negociosFiltrados.map((n) => (
+                  <article key={n.id} className="sa-card-movil">
+                    <div className="fila-entre" style={{ alignItems: 'flex-start' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <p style={{ fontWeight: 700, fontSize: 15.5 }}>{n.nombre}</p>
+                        <p className="t-aux">{n.duenoNombre || 'Sin dueño'} (@{n.duenoUsuario || '—'})</p>
+                      </div>
+                      <span className={`sa-pill sa-pill--${n.estadoCalculado}`}>{ETIQUETA_ESTADO[n.estadoCalculado]}</span>
+                    </div>
+
+                    <div className="sa-card-movil-meta">
+                      <div>
+                        <span className="t-aux">Plan</span>
+                        <p style={{ fontWeight: 650 }}>{ETIQUETA_PLAN[n.plan]} · {formatoMXN(n.precioMensual)}</p>
+                      </div>
+                      <div>
+                        <span className="t-aux">Vigencia</span>
+                        <p style={{ fontWeight: 650 }}>{fechaCorta(n.suscripcionVenceEn)}</p>
+                      </div>
+                      <div>
+                        <span className="t-aux">Ventas mes</span>
+                        <p className="num" style={{ fontWeight: 650 }}>{formatoMXN(n.ventasMesTotal)}</p>
+                      </div>
+                      <div>
+                        <span className="t-aux">Usuarios / Módulos</span>
+                        <p className="num" style={{ fontWeight: 650 }}>{n.usuariosActivos}/{n.limiteUsuarios} · {n.modulosActivos.length} mód.</p>
+                      </div>
+                    </div>
+
+                    <div className="sa-card-movil-acciones">
+                      <button type="button" className="btn btn-q btn-sm" onClick={() => setModalPago(n)}>
+                        <CreditCard className="ic" style={{ width: 15, height: 15 }} />
+                        Cobrar
+                      </button>
+                      <button type="button" className="btn btn-q btn-sm" onClick={() => setModalEditar(n)}>
+                        <Settings2 className="ic" style={{ width: 15, height: 15 }} />
+                        Gestionar
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title={n.estadoSuscripcion === 'suspendida' ? 'Reactivar cuenta' : 'Suspender cuenta'}
+                        onClick={() => void alternarSuspension(n)}
+                      >
+                        {n.estadoSuscripcion === 'suspendida' ? (
+                          <PlayCircle className="ic" style={{ color: 'var(--ok-texto)' }} />
+                        ) : (
+                          <PauseCircle className="ic" style={{ color: 'var(--error-texto)' }} />
+                        )}
+                      </button>
+                    </div>
+                  </article>
+                ))}
+                {negociosFiltrados.length === 0 && (
+                  <p className="t-2" style={{ textAlign: 'center', padding: 20 }}>No se encontraron negocios con ese filtro.</p>
+                )}
+              </section>
             </>
           )}
 
@@ -576,7 +635,7 @@ export default function PanelPlataforma() {
                 )}
               </div>
 
-              <section className="card tabla-card">
+              <section className="card tabla-card sa-tabla-escritorio">
                 <div className="tabla-scroll">
                   <table className="tbl">
                     <thead>
@@ -613,6 +672,30 @@ export default function PanelPlataforma() {
                     </tbody>
                   </table>
                 </div>
+              </section>
+
+              <section className="sa-lista-movil" aria-label="Historial de pagos">
+                {pagos.map((p) => (
+                  <article key={p.id} className="sa-card-movil">
+                    <div className="fila-entre">
+                      <div style={{ minWidth: 0 }}>
+                        <p style={{ fontWeight: 700 }}>{p.negocioNombre}</p>
+                        <p className="t-aux">{fechaCorta(p.registradoEn)} · {p.metodo}</p>
+                      </div>
+                      <p className="num" style={{ fontWeight: 750, fontSize: 17, color: 'var(--ok-texto)' }}>{formatoMXN(p.monto)}</p>
+                    </div>
+                    <div className="fila-entre" style={{ fontSize: 13 }}>
+                      <span className="sa-plan-tag">{ETIQUETA_PLAN[p.plan]} · {p.meses}m</span>
+                      <span className="t-aux">Hasta {fechaCorta(p.periodoHasta)}</span>
+                    </div>
+                    {(p.referencia || p.notas) && (
+                      <p className="t-aux">{[p.referencia, p.notas].filter(Boolean).join(' · ')}</p>
+                    )}
+                  </article>
+                ))}
+                {pagos.length === 0 && (
+                  <p className="t-2" style={{ textAlign: 'center', padding: 20 }}>No hay pagos registrados todavía.</p>
+                )}
               </section>
             </>
           )}
