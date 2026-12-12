@@ -1,4 +1,4 @@
-import { CircleAlert, Eye, EyeOff, LoaderCircle, Wifi, WifiOff } from 'lucide-react';
+import { Boxes, CircleAlert, Eye, EyeOff, HandCoins, LoaderCircle, Wifi, WifiOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { mensajeError } from '../api/cliente';
@@ -49,17 +49,67 @@ export default function Login() {
   };
 
   return (
-    <div style={{ minHeight: '100dvh', background: 'var(--fondo)', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 'max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom))' }}>
-      <main className="card" style={{ width: '100%', maxWidth: 440, display: 'flex', flexDirection: 'column', padding: '32px 24px 24px', gap: 26 }}>
-        <div className="pila" style={{ gap: 20 }}>
-          <Marca tamano={44} texto={26} />
-          <div>
-            <h1 className="t-title">Inicia sesión</h1>
-            <p className="t-2" style={{ marginTop: 4, fontSize: 16, lineHeight: '24px' }}>
-              Entra para registrar ventas, inventario y cobros de tu negocio.
-            </p>
+    <div className="login-pagina">
+      <section className="login-hero" aria-hidden="true">
+        <Marca tamano={42} texto={24} />
+
+        <div className="login-hero-cuerpo">
+          <span className="login-hero-etiqueta">Central de Abasto · Operación 24/7</span>
+          <h2 className="login-hero-titulo">Control total de tu bodega, incluso sin conexión.</h2>
+          <p className="login-hero-sub">
+            Registra ventas de contado y crédito, existencias por clasificación y liquidaciones a productores desde un solo lugar.
+          </p>
+
+          <div className="login-hero-lista">
+            <div className="login-hero-item">
+              <span className="login-hero-ic">
+                <HandCoins className="ic" />
+              </span>
+              <div>
+                <strong>Ventas, cobranza y liquidaciones</strong>
+                <span>Folios únicos, abonos parciales, cartera vencida y cortes a productores en tiempo real.</span>
+              </div>
+            </div>
+            <div className="login-hero-item">
+              <span className="login-hero-ic">
+                <Boxes className="ic" />
+              </span>
+              <div>
+                <strong>Cargas e inventario por calidad</strong>
+                <span>Primera, Segunda y Tercera siempre cuadradas con mermas y devoluciones.</span>
+              </div>
+            </div>
+            <div className="login-hero-item">
+              <span className="login-hero-ic">
+                <Wifi className="ic" />
+              </span>
+              <div>
+                <strong>Resiliencia sin Internet</strong>
+                <span>Sigue vendiendo en la nave aunque falle la señal; todo se sincroniza una sola vez al reconectar.</span>
+              </div>
+            </div>
           </div>
         </div>
+
+        <footer className="login-hero-pie">
+          <span>MiCentralMX · Plataforma para bodegas</span>
+          <span>Datos aislados por negocio</span>
+        </footer>
+      </section>
+
+      <div className="login-panel">
+        <main className="login-card">
+          <div className="pila" style={{ gap: 20 }}>
+            <div className="login-card-marca-movil">
+              <Marca tamano={44} texto={26} />
+            </div>
+            <div>
+              <h1 className="t-title">Inicia sesión</h1>
+              <p className="t-2" style={{ marginTop: 4, fontSize: 16, lineHeight: '24px' }}>
+                Entra para registrar ventas, inventario y cobros de tu negocio.
+              </p>
+            </div>
+          </div>
 
         <form className="pila-16" onSubmit={entrar} noValidate>
           <Campo etiqueta="Usuario o teléfono" id="u">
@@ -134,16 +184,17 @@ export default function Login() {
           </AvisoLinea>
         )}
 
-        <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-          <span className={`sync ${enLinea ? 's-on' : 's-off'}`} style={{ cursor: 'default' }}>
-            {enLinea ? <Wifi className="ic" /> : <WifiOff className="ic" />}
-            {enLinea ? 'Conectado' : 'Sin conexión'}
-          </span>
-          <Link to="/plataforma" className="t-aux" style={{ textDecoration: 'none', fontSize: 12.5 }}>
-            Consola Superadmin →
-          </Link>
-        </div>
-      </main>
+          <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+            <span className={`sync ${enLinea ? 's-on' : 's-off'}`} style={{ cursor: 'default' }}>
+              {enLinea ? <Wifi className="ic" /> : <WifiOff className="ic" />}
+              {enLinea ? 'Conectado' : 'Sin conexión'}
+            </span>
+            <Link to="/plataforma" className="t-aux" style={{ textDecoration: 'none', fontSize: 12.5 }}>
+              Consola Superadmin →
+            </Link>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
