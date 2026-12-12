@@ -54,6 +54,25 @@ export const DESTINOS = D;
 /** Barra inferior del teléfono (decisiones técnicas §3: Deudas sustituye a Clientes). */
 export const NAV_TELEFONO: Destino[] = [D.inicio, D.ventas, D.deudas, D.inventario, D.mas];
 
+/** Módulos elegibles para los 3 accesos rápidos personalizables de la barra inferior móvil. */
+export const MODULOS_ELEGIBLES_MOVIL: Destino[] = [
+  D.ventas,
+  D.deudas,
+  D.inventario,
+  { ...D.carga, texto: 'Carga' },
+  D.clientes,
+  D.compras,
+  D.pagos,
+  { ...D.proveedores, texto: 'Ranchos' },
+  { ...D.envases, texto: 'Cajas' },
+  D.mermas,
+  D.reportes,
+  D.revisiones,
+  D.historial,
+];
+
+export const RUTAS_MOVIL_PREDETERMINADAS = ['/ventas', '/deudas', '/inventario'] as const;
+
 /** Rail de tablet, como en el prototipo. */
 export const NAV_TABLET: Destino[] = [D.inicio, D.carga, D.inventario, D.ventas, D.clientes, D.deudas, D.compras, D.pagos, D.mas];
 
