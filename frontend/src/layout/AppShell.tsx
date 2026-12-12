@@ -135,6 +135,7 @@ function BarraLateral({ alAbrirBuscador }: { alAbrirBuscador: () => void }) {
           <div style={{ minWidth: 0 }}>
             <p style={{ fontSize: 14, fontWeight: 600 }}>{sesion.usuario.nombre}</p>
             <p className="t-aux">{sesion.usuario.rolNombre}</p>
+            {sesion.negocio?.nombre && <p className="side-negocio">{sesion.negocio.nombre}</p>}
           </div>
         )}
       </div>
