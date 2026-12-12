@@ -12,6 +12,7 @@ import './styles/tokens.css';
 import './styles/componentes.css';
 import './styles/layout.css';
 import './styles/rediseno.css';
+import './styles/web-escritorio.css';
 import './styles/movil-ux.css';
 import './onboarding/onboarding.css';
 
