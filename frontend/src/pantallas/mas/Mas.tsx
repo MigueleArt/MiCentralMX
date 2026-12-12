@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronRight, HandCoins } from 'lucide-react';
+import { ChevronRight, HandCoins, SlidersHorizontal } from 'lucide-react';
 import { Link } from 'react-router';
 import { useSesionActiva } from '../../auth/SesionContext';
 import { deudasVista } from '../../dominio/consultas';
@@ -36,6 +36,21 @@ export default function Mas() {
     <>
       <EncabezadoPagina titulo="Más" />
       <main className="pag-main">
+        <section className="pila">
+          <h2 className="lbl">Tu app móvil</h2>
+          <div className="card" style={{ overflow: 'hidden' }}>
+            <Link className="rowlink" to="/mas/personalizar">
+              <span className="ib" style={{ background: 'var(--color-primario-suave)', color: 'var(--color-primario-osc)' }}>
+                <SlidersHorizontal className="ic" />
+              </span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <p style={{ fontWeight: 600 }}>Personalizar menú y gestos</p>
+                <p className="t-aux">Elige tus 3 módulos favoritos y gestos táctiles</p>
+              </div>
+              <ChevronRight className="ic" />
+            </Link>
+          </div>
+        </section>
         <section className="pila">
           <h2 className="lbl">Operación</h2>
           <div className="card" style={{ overflow: 'hidden' }}>

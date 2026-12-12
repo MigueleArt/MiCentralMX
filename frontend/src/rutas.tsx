@@ -13,6 +13,7 @@ import { Onboarding } from './onboarding/Onboarding';
 import Login from './pantallas/Login';
 import Inicio from './pantallas/inicio/Inicio';
 import Mas from './pantallas/mas/Mas';
+import PersonalizarMovil from './pantallas/mas/PersonalizarMovil';
 import Ventas from './pantallas/ventas/Ventas';
 import NuevaVenta from './pantallas/ventas/NuevaVenta';
 import VentaRegistrada from './pantallas/ventas/VentaRegistrada';
@@ -106,6 +107,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Inicio /> },
           { path: 'mas', element: <Mas /> },
+          { path: 'mas/personalizar', element: <PersonalizarMovil /> },
           { path: 'ventas', element: <Ventas /> },
           { path: 'ventas/nueva', element: con('ventas.crear', <NuevaVenta />) },
           { path: 'ventas/:id', element: <DetalleVenta /> },
