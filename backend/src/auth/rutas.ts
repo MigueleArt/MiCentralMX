@@ -25,6 +25,9 @@ export const aUsuarioSesion = (u: UsuarioActual): UsuarioSesion => ({
 
 export async function negocioYConfiguracion(tx: Tx, negocioId: string): Promise<{ negocio: Negocio; configuracion: ConfiguracionNegocio }> {
   const [n] = await tx.select().from(negocios).where(eq(negocios.id, negocioId));
+  if (n.estadoSuscripcion === 'suspendida') {
+    throw new ErrorHttp(403, 'La cuenta de este negocio está suspendida. Contacta al administrador de MiCentralMX.', 'negocio_suspendido');
+  }
   return {
     negocio: { id: n.id, nombre: n.nombre, telefono: n.telefono, ubicacion: n.ubicacion },
     configuracion: { ventanaOfflineHoras: n.ventanaOfflineHoras, plazoCreditoDias: n.plazoCreditoDias },

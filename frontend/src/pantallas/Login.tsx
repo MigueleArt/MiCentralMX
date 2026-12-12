@@ -1,6 +1,6 @@
 import { CircleAlert, Eye, EyeOff, LoaderCircle, Wifi, WifiOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { mensajeError } from '../api/cliente';
 import { iniciarSesion } from '../auth/sesion';
 import { useSesion } from '../auth/SesionContext';
@@ -134,11 +134,14 @@ export default function Login() {
           </AvisoLinea>
         )}
 
-        <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'center' }}>
+        <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
           <span className={`sync ${enLinea ? 's-on' : 's-off'}`} style={{ cursor: 'default' }}>
             {enLinea ? <Wifi className="ic" /> : <WifiOff className="ic" />}
             {enLinea ? 'Conectado' : 'Sin conexión'}
           </span>
+          <Link to="/plataforma" className="t-aux" style={{ textDecoration: 'none', fontSize: 12.5 }}>
+            Consola Superadmin →
+          </Link>
         </div>
       </main>
     </div>

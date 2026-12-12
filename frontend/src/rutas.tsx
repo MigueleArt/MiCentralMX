@@ -11,6 +11,7 @@ import { AppShell } from './layout/AppShell';
 import { iniciarMotor } from './sync/motor';
 import { Onboarding } from './onboarding/Onboarding';
 import Login from './pantallas/Login';
+import PanelPlataforma from './plataforma/PanelPlataforma';
 import Inicio from './pantallas/inicio/Inicio';
 import Mas from './pantallas/mas/Mas';
 import Ventas from './pantallas/ventas/Ventas';
@@ -98,6 +99,7 @@ const conCualquiera = (permisos: Permiso[], el: ReactNode) => <RequiereCualquier
 
 export const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
+  { path: '/plataforma', element: <PanelPlataforma /> },
   {
     element: <Protegida />,
     children: [
