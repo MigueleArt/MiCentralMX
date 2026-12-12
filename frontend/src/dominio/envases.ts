@@ -14,10 +14,13 @@ export interface SaldoEnvaseCliente {
   movimientos: MovimientoEnvaseVista[];
 }
 
+const aEntero = (valor: string | number) => Math.round(Number(valor) || 0);
+
 const delta = (m: MovimientoEnvase) => {
-  if (m.tipo === 'entrega') return Number(m.cantidad);
-  if (m.tipo === 'devolucion') return -Number(m.cantidad);
-  if (m.tipo === 'ajuste') return m.direccion === 'aumenta' ? Number(m.cantidad) : -Number(m.cantidad);
+  const cant = aEntero(m.cantidad);
+  if (m.tipo === 'entrega') return cant;
+  if (m.tipo === 'devolucion') return -cant;
+  if (m.tipo === 'ajuste') return m.direccion === 'aumenta' ? cant : -cant;
   return 0;
 };
 
@@ -42,8 +45,8 @@ export async function saldosEnvases(): Promise<SaldoEnvaseCliente[]> {
     const aplicables = movimientos.filter((m) => m.sincronizacion !== 'rechazada');
     let ultimoSaldo = -1;
     for (let i = 0; i < aplicables.length; i++) if (aplicables[i].tipo === 'saldo_inicial') ultimoSaldo = i;
-    const base = ultimoSaldo >= 0 ? Number(aplicables[ultimoSaldo].cantidad) : 0;
-    const saldo = aplicables.slice(ultimoSaldo >= 0 ? ultimoSaldo + 1 : 0).reduce((n, m) => n + delta(m), base);
+    const base = ultimoSaldo >= 0 ? aEntero(aplicables[ultimoSaldo].cantidad) : 0;
+    const saldo = Math.round(aplicables.slice(ultimoSaldo >= 0 ? ultimoSaldo + 1 : 0).reduce((n, m) => n + delta(m), base));
     const primero = movimientos[0];
     return {
       clienteId: primero.clienteId,
