@@ -1,0 +1,131 @@
+/* Estilos dedicados para Cajas por recuperar: controles táctiles y lectura rápida en enteros */
+.env-acciones-tipo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.env-tipo-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--borde);
+  background: var(--fondo-tabla);
+  color: var(--texto);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.env-tipo-btn.activo-entrega {
+  background: var(--color-primario-suave);
+  border-color: var(--color-primario);
+  color: var(--color-primario-osc);
+}
+
+.env-tipo-btn.activo-devolucion {
+  background: var(--info-fondo);
+  border-color: var(--info-texto);
+  color: var(--info-texto);
+}
+
+.env-tipo-secundarios {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.env-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.env-stepper-btn {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--borde-fuerte);
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 22px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.env-stepper-btn:active {
+  transform: scale(0.95);
+}
+
+.env-stepper-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.env-stepper .inp {
+  text-align: center;
+  font-size: 22px;
+  font-weight: 750;
+  min-height: 48px;
+}
+
+.env-chips-rapidos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.env-preview-saldo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--color-primario-tenue);
+  border: 1px solid #c5dfd5;
+  font-size: 13.5px;
+}
+
+.env-preview-saldo strong {
+  font-size: 16px;
+  color: var(--color-primario-osc);
+}
+
+.env-rapido-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--borde-fuerte);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.env-rapido-card:hover {
+  border-color: var(--color-primario);
+  background: var(--color-primario-tenue);
+}
+
+.env-rapido-card:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
