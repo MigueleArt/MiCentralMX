@@ -13,6 +13,7 @@ import './styles/componentes.css';
 import './styles/layout.css';
 import './styles/rediseno.css';
 import './styles/web-escritorio.css';
+import './styles/movil-ux.css';
 import './onboarding/onboarding.css';
 
 // TanStack Query solo para pantallas en línea (decisiones técnicas §6); sin reintentos ante errores del servidor.
