@@ -1,14 +1,16 @@
 import Decimal from 'decimal.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Minus, Plus, Trash2, Truck } from 'lucide-react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { ArrowLeft, ArrowRight, Boxes, Check, Minus, Plus, Trash2, Truck } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import type { FormaPago } from '@micentralmx/shared/entidades';
 import { useSesionActiva } from '../../auth/SesionContext';
 import { AvisoLinea, Esqueleto } from '../../componentes/Estados';
 import { useAvisos } from '../../componentes/Avisos';
 import { useCatalogo, useClientes, useProveedores, useTotalesCargaDelDia, useCargasAbiertas } from '../../hooks/useDatosLocales';
-import { registrarCarga, registrarVenta } from '../../dominio/operaciones';
+import { registrarCarga, registrarMovimientoEnvase, registrarVenta } from '../../dominio/operaciones';
 import { asignarCargaRenglon } from '../../dominio/consultas';
+import { saldosEnvases } from '../../dominio/envases';
 import { diaLocal, sumarDias } from '../../lib/fechas';
 import { D, formatoMXN, sumar } from '../../lib/dinero';
 import { mensajeError } from '../../api/cliente';
@@ -54,6 +56,10 @@ export default function OperacionDiaria({ soloVentas = false }: { soloVentas?: b
   const [formaPago, setFormaPago] = useState<FormaPago>('efectivo');
   const [clienteId, setClienteId] = useState('');
   const [venceEl, setVenceEl] = useState(sumarDias(diaLocal(), sesion.configuracion.plazoCreditoDias));
+  const [tipoEnvase, setTipoEnvase] = useState('Caja');
+  const [cajasLleva, setCajasLleva] = useState('0');
+  const [cajasDevuelve, setCajasDevuelve] = useState('0');
+  const saldosCajas = useLiveQuery(saldosEnvases);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const preseleccionAplicada = useRef(false);
@@ -192,7 +198,12 @@ export default function OperacionDiaria({ soloVentas = false }: { soloVentas?: b
   const confirmarVenta = async () => {
     setError(null);
     if (!ticket.length) return setError('Agrega productos al ticket.');
+    const llevaNum = Math.max(0, Math.round(Number(cajasLleva) || 0));
+    const devuelveNum = Math.max(0, Math.round(Number(cajasDevuelve) || 0));
     if (formaPago === 'credito' && !clienteId) return setError('Elige el cliente para registrar la venta a crédito.');
+    if ((llevaNum > 0 || devuelveNum > 0) && !clienteId) {
+      return setError('Elige un cliente para llevar el control de las cajas prestadas o devueltas.');
+    }
     setGuardando(true);
     try {
       const items = [] as Array<{ clasificacionId: string; cantidad: string; precio: string; cargaId?: string | null; origenNombre?: string | null }>;
@@ -206,7 +217,7 @@ export default function OperacionDiaria({ soloVentas = false }: { soloVentas?: b
         if (!asignaciones.length || (item.origenInventario === 'dia' && asignaciones.some((a) => !a.cargaId))) throw new Error(`No hay inventario abierto suficiente de ${item.clasificacionNombre}.`);
         items.push(...asignaciones.map((a) => ({ clasificacionId: item.clasificacionId, cantidad: a.cantidad, precio: item.precio, cargaId: a.cargaId, origenNombre: a.origenNombre })));
       }
-      await registrarVenta({
+      const venta = await registrarVenta({
         renglones: items,
         clienteId: clienteId || null,
         formaPago,
@@ -214,10 +225,41 @@ export default function OperacionDiaria({ soloVentas = false }: { soloVentas?: b
         enLinea,
         motivoSinExistencia: null,
       });
-      avisar('Venta registrada correctamente.');
+      if (clienteId && puede('envases.gestionar')) {
+        if (llevaNum > 0) {
+          await registrarMovimientoEnvase({
+            clienteId,
+            proveedorId: null,
+            envase: tipoEnvase,
+            tipo: 'entrega',
+            cantidad: String(llevaNum),
+            direccion: null,
+            nota: 'Prestadas en venta',
+            ventaId: venta.id,
+          });
+        }
+        if (devuelveNum > 0) {
+          await registrarMovimientoEnvase({
+            clienteId,
+            proveedorId: null,
+            envase: tipoEnvase,
+            tipo: 'devolucion',
+            cantidad: String(devuelveNum),
+            direccion: null,
+            nota: 'Devueltas en venta',
+            ventaId: venta.id,
+          });
+        }
+      }
+      const resumenCajas = llevaNum || devuelveNum
+        ? ` · Cajas: ${llevaNum ? `+${llevaNum} prestadas` : ''}${llevaNum && devuelveNum ? ', ' : ''}${devuelveNum ? `-${devuelveNum} devueltas` : ''}`
+        : '';
+      avisar(`Venta registrada correctamente${resumenCajas}.`);
       setTicket([]);
       setClienteId('');
       setFormaPago('efectivo');
+      setCajasLleva('0');
+      setCajasDevuelve('0');
     } catch (e) {
       setError(mensajeError(e));
     } finally {
@@ -346,6 +388,64 @@ export default function OperacionDiaria({ soloVentas = false }: { soloVentas?: b
                 </select>
               </label>
               {formaPago === 'credito' && <label className="operacion-campo margen-arriba">Vence el<input type="date" value={venceEl} onChange={(e) => setVenceEl(e.target.value)} /></label>}
+              {puede('envases.gestionar') && (() => {
+                const llevaNum = Math.max(0, Math.round(Number(cajasLleva) || 0));
+                const devuelveNum = Math.max(0, Math.round(Number(cajasDevuelve) || 0));
+                const totalUnidadesTicket = Math.round(ticket.reduce((n, item) => n + (Number(item.cantidad) || 0), 0));
+                const saldoCliente = clienteId
+                  ? Math.round(saldosCajas?.find((s) => s.titularTipo === 'cliente' && s.clienteId === clienteId && s.envase.toLocaleLowerCase() === tipoEnvase.toLocaleLowerCase())?.saldo ?? 0)
+                  : 0;
+                const saldoFinal = saldoCliente + llevaNum - devuelveNum;
+                return (
+                  <div className="operacion-cajas margen-arriba">
+                    <div className="operacion-cajas-top">
+                      <span className="operacion-cajas-titulo"><Boxes size={16} /> Control de cajas / envases</span>
+                      <select aria-label="Tipo de envase" value={tipoEnvase} onChange={(e) => setTipoEnvase(e.target.value)}>
+                        <option value="Caja">Caja</option>
+                        <option value="Tara">Tara</option>
+                        <option value="Reja">Reja</option>
+                        <option value="Arpilla">Arpilla</option>
+                      </select>
+                    </div>
+                    <div className="operacion-cajas-grid">
+                      <div className="operacion-cajas-col">
+                        <label htmlFor="op-cajas-lleva">Cajas que se lleva</label>
+                        <div className="operacion-cajas-step">
+                          <button type="button" aria-label="Restar caja prestada" disabled={llevaNum <= 0} onClick={() => setCajasLleva(String(Math.max(0, llevaNum - 1)))}><Minus size={16} /></button>
+                          <input id="op-cajas-lleva" type="text" inputMode="numeric" pattern="[0-9]*" value={cajasLleva} onChange={(e) => setCajasLleva(e.target.value.replace(/\D/g, '') || '0')} />
+                          <button type="button" aria-label="Sumar caja prestada" onClick={() => setCajasLleva(String(llevaNum + 1))}><Plus size={16} /></button>
+                        </div>
+                        {totalUnidadesTicket > 0 && llevaNum !== totalUnidadesTicket && (
+                          <button type="button" className="operacion-cajas-atajo" onClick={() => setCajasLleva(String(totalUnidadesTicket))}>
+                            Igual al ticket ({totalUnidadesTicket})
+                          </button>
+                        )}
+                      </div>
+                      <div className="operacion-cajas-col">
+                        <label htmlFor="op-cajas-devuelve">Cajas que devuelve</label>
+                        <div className="operacion-cajas-step">
+                          <button type="button" aria-label="Restar caja devuelta" disabled={devuelveNum <= 0} onClick={() => setCajasDevuelve(String(Math.max(0, devuelveNum - 1)))}><Minus size={16} /></button>
+                          <input id="op-cajas-devuelve" type="text" inputMode="numeric" pattern="[0-9]*" value={cajasDevuelve} onChange={(e) => setCajasDevuelve(e.target.value.replace(/\D/g, '') || '0')} />
+                          <button type="button" aria-label="Sumar caja devuelta" onClick={() => setCajasDevuelve(String(devuelveNum + 1))}><Plus size={16} /></button>
+                        </div>
+                        {clienteId && saldoCliente > 0 && devuelveNum !== saldoCliente && (
+                          <button type="button" className="operacion-cajas-atajo" onClick={() => setCajasDevuelve(String(saldoCliente))}>
+                            Devuelve todas ({saldoCliente})
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    {clienteId ? (
+                      <p className="operacion-cajas-resumen">
+                        Tiene <b>{saldoCliente}</b> {tipoEnvase.toLowerCase()}{saldoCliente === 1 ? '' : 's'}
+                        {(llevaNum > 0 || devuelveNum > 0) && <> → quedará con <b>{saldoFinal}</b></>}
+                      </p>
+                    ) : (llevaNum > 0 || devuelveNum > 0) ? (
+                      <p className="operacion-cajas-resumen aviso">Selecciona un cliente arriba para registrar estas cajas.</p>
+                    ) : null}
+                  </div>
+                );
+              })()}
               {error && <AvisoLinea tono="err">{error}</AvisoLinea>}
               <button type="button" className="operacion-boton principal ancho margen-arriba" disabled={guardando || !ticket.length} onClick={() => void confirmarVenta()}>{guardando ? 'Guardando…' : 'Registrar venta'} <Check size={18} /></button>
               {soloVentas
