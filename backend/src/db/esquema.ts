@@ -16,7 +16,27 @@ export const negocios = pgTable('negocios', {
   ubicacion: text('ubicacion'),
   ventanaOfflineHoras: integer('ventana_offline_horas').notNull(),
   plazoCreditoDias: integer('plazo_credito_dias').notNull(),
+  plan: text('plan').$type<'prueba' | 'basico' | 'profesional' | 'empresarial'>().notNull().default('profesional'),
+  estadoSuscripcion: text('estado_suscripcion').$type<'prueba' | 'activa' | 'suspendida' | 'vencida'>().notNull().default('activa'),
+  precioMensual: importe('precio_mensual').notNull().default('990.00'),
+  suscripcionVenceEn: ts('suscripcion_vence_en'),
+  limiteUsuarios: integer('limite_usuarios').notNull().default(10),
+  modulosActivos: text('modulos_activos').array().notNull(),
+  notasPlataforma: text('notas_plataforma'),
   creadoEn: ts('creado_en').notNull().defaultNow(),
+});
+
+export const pagosSuscripcion = pgTable('pagos_suscripcion', {
+  id: uuid('id').primaryKey(),
+  negocioId: uuid('negocio_id').notNull(),
+  monto: importe('monto').notNull(),
+  metodo: text('metodo').$type<'transferencia' | 'efectivo' | 'tarjeta' | 'otro'>().notNull(),
+  plan: text('plan').$type<'prueba' | 'basico' | 'profesional' | 'empresarial'>().notNull(),
+  meses: integer('meses').notNull().default(1),
+  referencia: text('referencia'),
+  notas: text('notas'),
+  periodoHasta: ts('periodo_hasta').notNull(),
+  registradoEn: ts('registrado_en').notNull().defaultNow(),
 });
 
 export const roles = pgTable('roles', {
@@ -247,8 +267,10 @@ export const pagos = pgTable('pagos', {
 export const movimientosEnvase = pgTable('movimientos_envase', {
   id: uuid('id').primaryKey(),
   negocioId: uuid('negocio_id').notNull(),
-  clienteId: uuid('cliente_id').notNull(),
-  clienteNombre: text('cliente_nombre').notNull(),
+  clienteId: uuid('cliente_id'),
+  clienteNombre: text('cliente_nombre'),
+  proveedorId: uuid('proveedor_id'),
+  proveedorNombre: text('proveedor_nombre'),
   envase: text('envase').notNull(),
   tipo: text('tipo').$type<'entrega' | 'devolucion' | 'saldo_inicial' | 'ajuste'>().notNull(),
   cantidad: numeric('cantidad', { precision: 12, scale: 3 }).notNull(),

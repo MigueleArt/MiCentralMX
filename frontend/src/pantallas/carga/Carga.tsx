@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Plus, Truck, Warehouse, ChevronRight, Layers, Sparkles } from 'lucide-react';
 import { useSesionActiva } from '../../auth/SesionContext';
 import { EncabezadoPagina } from '../../layout/Encabezados';
+import { useFormato } from '../../hooks/useFormato';
 import { useTotalesCargaDelDia } from '../../hooks/useDatosLocales';
 import { diaLocal, formatoDia } from '../../lib/fechas';
 import { Esqueleto, EstadoVacio } from '../../componentes/Estados';
@@ -10,6 +11,7 @@ import { InsigniaSync } from '../../componentes/Insignias';
 
 export default function CargaDelDia() {
   const { puede } = useSesionActiva();
+  const formato = useFormato();
   const hoy = diaLocal();
   const datos = useTotalesCargaDelDia(hoy);
   const [pestana, setPestana] = useState<'clasificacion' | 'origen' | 'cargas'>('clasificacion');
@@ -38,6 +40,15 @@ export default function CargaDelDia() {
           ) : undefined
         }
       />
+
+      {formato === 'telefono' && puede('cargas.registrar') && (
+        <div style={{ marginBottom: 14 }}>
+          <Link to="/carga/nueva" className="btn btn-p btn-lg btn-ancho">
+            <Plus className="ic" />
+            Nueva carga
+          </Link>
+        </div>
+      )}
 
       {/* Tarjetas resumen principales */}
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 12, marginBottom: 20 }}>

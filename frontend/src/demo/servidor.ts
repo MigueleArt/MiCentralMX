@@ -15,6 +15,7 @@ import type {
   GranularidadReporte,
   OperacionEnRevision,
   DatosMerma,
+  DatosMovimientoEnvase,
   DatosProducto,
   EntradaHistorial,
   OperacionPush,
@@ -37,6 +38,7 @@ import type {
   LiquidacionConcepto,
   LiquidacionRenglon,
   MovimientoDinero,
+  MovimientoEnvase,
   MovimientoInventario,
   Negocio,
   Pago,
@@ -90,6 +92,7 @@ const TABLAS_PULL = [
   'compras',
   'movimientosInventario',
   'movimientosDinero',
+  'movimientosEnvase',
   'liquidaciones',
   'liquidacionRenglones',
   'liquidacionConceptos',
@@ -396,6 +399,31 @@ async function aplicarOperacion(op: OperacionPush, usuario: UsuarioServidor, rel
       }
       await guardar('cargas', c.id, c);
       await auditar(c.usuarioNombre, 'inventario', `${c.usuarioNombre} registró una carga de ${c.renglones.length} renglones`, c.creadoEnDispositivo);
+      return { estado: 'aplicada' };
+    }
+    case 'envase.movimiento': {
+      if (!puede('envases.gestionar')) return { estado: 'rechazada', motivo: 'El usuario no tiene permiso para registrar movimientos de envases.' };
+      const m = op.datos as DatosMovimientoEnvase;
+      if ((m.tipo === 'saldo_inicial' || m.tipo === 'ajuste') && !puede('envases.ajustar')) {
+        return { estado: 'rechazada', motivo: 'El usuario no tiene permiso para registrar saldos iniciales o ajustes de envases.' };
+      }
+      const cliente = m.clienteId ? await obtener<Cliente>('clientes', m.clienteId) : undefined;
+      const proveedor = m.proveedorId ? await obtener<Proveedor>('proveedores', m.proveedorId) : undefined;
+      if (m.clienteId && !cliente) return { estado: 'en_revision', motivo: 'El cliente aún no existe en el servidor.' };
+      if (m.proveedorId && !proveedor) return { estado: 'en_revision', motivo: 'El proveedor o rancho aún no existe en el servidor.' };
+      if (!cliente && !proveedor) return { estado: 'rechazada', motivo: 'Falta cliente o proveedor/rancho en el movimiento.' };
+      const titular = cliente?.nombre ?? proveedor?.nombre ?? '';
+      const mov: MovimientoEnvase = {
+        ...m,
+        clienteId: cliente?.id ?? null,
+        clienteNombre: cliente?.nombre ?? null,
+        proveedorId: proveedor?.id ?? null,
+        proveedorNombre: proveedor?.nombre ?? null,
+        usuarioId: autor.id,
+        usuarioNombre: autor.nombre,
+      };
+      await guardar('movimientosEnvase', mov.id, mov);
+      await auditar(autor.nombre, 'inventario', `${autor.nombre} registró ${m.tipo} de ${Math.round(Number(m.cantidad))} ${m.envase} (${titular})`, m.creadoEnDispositivo);
       return { estado: 'aplicada' };
     }
     default:
