@@ -86,7 +86,7 @@ export default function Inicio() {
   });
   const porResolver = revisiones.data?.pendientes ?? 0;
   const descuadres = useAlertasInventario().data?.length ?? 0;
-  const nombre = sesion.usuario.nombre.split(' ')[0];
+  const nombre = sesion.usuario.nombre.trim();
   const accesos = ACCESOS.filter((a) => puede(a.permiso));
   const ancho = formato !== 'telefono';
   const cargaDelDia = useTotalesCargaDelDia();
