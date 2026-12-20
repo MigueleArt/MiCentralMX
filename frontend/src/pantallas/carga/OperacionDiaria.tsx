@@ -1,7 +1,7 @@
 import Decimal from 'decimal.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeft, ArrowRight, Boxes, Check, Minus, Plus, Trash2, Truck } from 'lucide-react';
+import { ArrowLeft, Boxes, Check, Minus, Plus, Trash2, Truck } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import type { FormaPago } from '@micentralmx/shared/entidades';
 import { useSesionActiva } from '../../auth/SesionContext';
@@ -47,7 +47,7 @@ export default function OperacionDiaria({ soloVentas = false }: { soloVentas?: b
   const [paso, setPaso] = useState<1 | 2>(soloVentas ? 2 : 1);
   const [proveedorId, setProveedorId] = useState('');
   const [renglones, setRenglones] = useState<LineaCarga[]>([{ clasificacionId: '', cantidad: '' }]);
-  const [cargaNuevaId, setCargaNuevaId] = useState<string | null>(null);
+  const cargaNuevaId: string | null = null;
   const [seleccion, setSeleccion] = useState<string | null>(null);
   const [inventarioExpandido, setInventarioExpandido] = useState(true);
   const [cantidad, setCantidad] = useState('1');
@@ -153,11 +153,9 @@ export default function OperacionDiaria({ soloVentas = false }: { soloVentas?: b
     if (!validos.length) return setError('Agrega al menos una clasificación y su cantidad.');
     setGuardando(true);
     try {
-      const carga = await registrarCarga({ proveedorId, fecha, renglones: validos });
-      setCargaNuevaId(carga.id);
-      setPaso(2);
-      avisar(enLinea ? 'Carga registrada; ya puedes vender desde este inventario.' : 'Carga guardada en este dispositivo; ya puedes vender.');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      await registrarCarga({ proveedorId, fecha, renglones: validos });
+      avisar(enLinea ? 'Carga registrada correctamente.' : 'Carga guardada en este dispositivo.');
+      navegar('/carga');
     } catch (e) {
       setError(mensajeError(e));
     } finally {
@@ -271,18 +269,13 @@ export default function OperacionDiaria({ soloVentas = false }: { soloVentas?: b
 
   return (
     <main className="pag-main operacion-diaria">
-      {!soloVentas && <>
+      {!soloVentas && (
         <header className="operacion-hero">
-          <span className="operacion-eyebrow">Control diario</span>
-          <h1>Carga y venta</h1>
-          <p>Registra lo que llegó y vende desde tu inventario disponible.</p>
+          <span className="operacion-eyebrow">Carga del día</span>
+          <h1>Nueva carga</h1>
+          <p>Registra los productos y unidades que llegaron a tu bodega.</p>
         </header>
-
-        <nav className="operacion-pasos" aria-label="Progreso de operación">
-          <button type="button" className={`operacion-paso ${paso === 1 ? 'activo' : 'hecho'}`} onClick={() => setPaso(1)}><span>{paso === 1 ? '1' : <Check size={18} />}</span>Carga del día</button>
-          <button type="button" className={`operacion-paso ${paso === 2 ? 'activo' : ''}`} disabled={!datosDia.length} onClick={() => setPaso(2)}><span>2</span>Ventas</button>
-        </nav>
-      </>}
+      )}
 
       {paso === 1 ? (
         <section className="operacion-panel">
@@ -322,7 +315,7 @@ export default function OperacionDiaria({ soloVentas = false }: { soloVentas?: b
           {cargaEnKg !== null && <div className="operacion-resumen"><span>Peso total de la carga</span><strong>{cargaEnKg.toString()} kg</strong></div>}
           <p className="operacion-nota">El peso se calcula con la equivalencia configurada en Configuración → Unidades.</p>
           {error && <AvisoLinea tono="err">{error}</AvisoLinea>}
-          <button type="button" className="operacion-boton principal ancho" disabled={guardando || !puede('cargas.registrar')} onClick={() => void registrarLaCarga()}>{guardando ? 'Guardando…' : 'Guardar carga y continuar'} <ArrowRight size={19} /></button>
+          <button type="button" className="operacion-boton principal ancho" disabled={guardando || !puede('cargas.registrar')} onClick={() => void registrarLaCarga()}>{guardando ? 'Guardando…' : 'Guardar carga'} <Check size={19} /></button>
         </section>
       ) : (
         <>
