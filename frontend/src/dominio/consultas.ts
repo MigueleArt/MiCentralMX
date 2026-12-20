@@ -545,7 +545,7 @@ export async function totalesCargaDelDia(fecha = diaLocal()): Promise<TotalesCar
     cargarOperaciones(),
   ]);
 
-  const delDia = cargas.filter((c) => c.fecha === fecha);
+  const delDia = cargas.filter((c) => c.fecha === fecha || c.estado === 'abierta');
   const provMap = new Map(proveedores.map((p) => [p.id, p]));
   const clasMap = new Map(clasificaciones.map((c) => [c.id, c]));
   const prodMap = new Map(productos.map((p) => [p.id, p]));

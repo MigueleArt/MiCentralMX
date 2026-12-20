@@ -330,7 +330,22 @@ export default function OperacionDiaria({ soloVentas = false }: { soloVentas?: b
               {ticket.length ? ticket.map((item) => <div className="operacion-ticket-linea" key={item.clasificacionId}><span>{item.productoNombre} · {item.clasificacionNombre}<small>{item.cantidad} {item.unidadPlural} × {dinero(item.precio)}</small></span><b>{dinero(D(item.cantidad).times(item.precio))}</b><button type="button" aria-label="Quitar producto del ticket" onClick={() => setTicket((t) => t.filter((x) => x.clasificacionId !== item.clasificacionId))}><Trash2 size={17} /></button></div>) : <p className="operacion-vacio">Aún no hay productos en el ticket.</p>}
               <div className="operacion-total"><span>Total</span><strong>{dinero(totalTicket)}</strong></div>
               <label className="operacion-campo margen-arriba">Forma de pago<select value={formaPago} onChange={(e) => setFormaPago(e.target.value as FormaPago)}><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="credito">Crédito</option></select></label>
-              {formaPago === 'credito' && <><label className="operacion-campo margen-arriba">Cliente<select value={clienteId} onChange={(e) => { const id = e.target.value; setClienteId(id); const cliente = clientes.find((c) => c.cliente.id === id); if (id) setVenceEl(sumarDias(diaLocal(), cliente?.cliente.plazoDias ?? sesion.configuracion.plazoCreditoDias)); }}><option value="">Selecciona cliente</option>{clientes.map((c) => <option key={c.cliente.id} value={c.cliente.id}>{c.cliente.nombre}</option>)}</select></label><label className="operacion-campo margen-arriba">Vence el<input type="date" value={venceEl} onChange={(e) => setVenceEl(e.target.value)} /></label></>}
+              <label className="operacion-campo margen-arriba">
+                {formaPago === 'credito' ? 'Cliente (obligatorio)' : 'Cliente (opcional)'}
+                <select
+                  value={clienteId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setClienteId(id);
+                    const cliente = clientes.find((c) => c.cliente.id === id);
+                    if (id) setVenceEl(sumarDias(diaLocal(), cliente?.cliente.plazoDias ?? sesion.configuracion.plazoCreditoDias));
+                  }}
+                >
+                  <option value="">{formaPago === 'credito' ? 'Selecciona cliente' : 'Público general (sin cliente)'}</option>
+                  {clientes.map((c) => <option key={c.cliente.id} value={c.cliente.id}>{c.cliente.nombre}</option>)}
+                </select>
+              </label>
+              {formaPago === 'credito' && <label className="operacion-campo margen-arriba">Vence el<input type="date" value={venceEl} onChange={(e) => setVenceEl(e.target.value)} /></label>}
               {error && <AvisoLinea tono="err">{error}</AvisoLinea>}
               <button type="button" className="operacion-boton principal ancho margen-arriba" disabled={guardando || !ticket.length} onClick={() => void confirmarVenta()}>{guardando ? 'Guardando…' : 'Registrar venta'} <Check size={18} /></button>
               {soloVentas
