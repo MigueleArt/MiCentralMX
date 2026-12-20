@@ -169,11 +169,13 @@ export interface Pago {
   requiereRevision: boolean;
 }
 
-/** Movimiento de envases retornables por cliente; saldo monetario se lleva por separado. */
+/** Movimiento de envases retornables por cliente o proveedor/rancho; saldo monetario se lleva por separado. */
 export interface MovimientoEnvase {
   id: string;
-  clienteId: string;
-  clienteNombre: string;
+  clienteId: string | null;
+  clienteNombre: string | null;
+  proveedorId?: string | null;
+  proveedorNombre?: string | null;
   envase: string;
   tipo: 'entrega' | 'devolucion' | 'saldo_inicial' | 'ajuste';
   /** Cantidad positiva. En ajustes, direccion define si aumenta o reduce el saldo. */

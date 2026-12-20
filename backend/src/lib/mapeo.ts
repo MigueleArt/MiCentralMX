@@ -215,6 +215,8 @@ export const movimientoEnvase = (r: Fila<typeof e.movimientosEnvase>): Movimient
   id: r.id,
   clienteId: r.clienteId,
   clienteNombre: r.clienteNombre,
+  proveedorId: r.proveedorId ?? null,
+  proveedorNombre: r.proveedorNombre ?? null,
   envase: r.envase,
   tipo: r.tipo,
   cantidad: r.cantidad,

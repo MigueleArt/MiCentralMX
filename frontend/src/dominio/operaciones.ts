@@ -289,11 +289,22 @@ export async function registrarPago(entrada: EntradaPago): Promise<Pago> {
 
 // ── Envases retornables ─────────────────────────────────────────────────────
 
-export async function registrarMovimientoEnvase(entrada: Omit<DatosMovimientoEnvase, 'id' | 'creadoEnDispositivo' | 'clienteNombre'>): Promise<MovimientoEnvase> {
+export async function registrarMovimientoEnvase(
+  entrada: Omit<DatosMovimientoEnvase, 'id' | 'creadoEnDispositivo' | 'clienteNombre' | 'proveedorNombre'>,
+): Promise<MovimientoEnvase> {
   const { sesion } = await exigirOperable();
   exigirPermiso(sesion, 'envases.gestionar', 'registrar movimientos de envases');
-  const cliente = await db.clientes.get(entrada.clienteId);
-  if (!cliente) throw new ErrorValidacion('Elige un cliente.', 'cliente');
+  const clienteId = entrada.clienteId ?? null;
+  const proveedorId = entrada.proveedorId ?? null;
+  if (Boolean(clienteId) === Boolean(proveedorId)) {
+    throw new ErrorValidacion('Elige un cliente o un proveedor/rancho.', 'cliente');
+  }
+  const cliente = clienteId ? await db.clientes.get(clienteId) : undefined;
+  const proveedor = proveedorId ? await db.proveedores.get(proveedorId) : undefined;
+  if (clienteId && !cliente) throw new ErrorValidacion('Elige un cliente válido.', 'cliente');
+  if (proveedorId && !proveedor) throw new ErrorValidacion('Elige un proveedor o rancho válido.', 'proveedor');
+  const titularNombre = cliente?.nombre ?? proveedor?.nombre ?? '';
+
   const envase = entrada.envase.trim();
   if (!envase || envase.length > 60) throw new ErrorValidacion('Escribe el tipo de envase.', 'envase');
   const cantidad = D(entrada.cantidad);
@@ -305,31 +316,45 @@ export async function registrarMovimientoEnvase(entrada: Omit<DatosMovimientoEnv
   if ((entrada.tipo === 'saldo_inicial' || entrada.tipo === 'ajuste') && !tienePermiso(sesion.usuario, 'envases.ajustar')) {
     throw new ErrorValidacion('Tu rol no permite registrar saldos iniciales o ajustes de envases.');
   }
+  const mismoTitular = (m: MovimientoEnvase) =>
+    cliente ? m.clienteId === cliente.id : Boolean(proveedor && m.proveedorId === proveedor.id);
+
   if (entrada.tipo === 'saldo_inicial') {
-    const anteriores = await db.movimientosEnvase.where('clienteId').equals(cliente.id).toArray();
-    if (anteriores.some((m) => m.envase.toLocaleLowerCase() === envase.toLocaleLowerCase() && m.tipo === 'saldo_inicial')) {
+    const anteriores = await db.movimientosEnvase.toArray();
+    if (anteriores.some((m) => mismoTitular(m) && m.envase.toLocaleLowerCase() === envase.toLocaleLowerCase() && m.tipo === 'saldo_inicial')) {
       throw new ErrorValidacion('Ya existe un saldo inicial para este envase. Usa un ajuste para corregirlo.', 'tipo');
     }
   }
   if (entrada.ventaId) {
+    if (!cliente) throw new ErrorValidacion('Solo los movimientos de clientes pueden asociarse a una venta.', 'venta');
     const venta = await db.ventas.get(entrada.ventaId);
     if (!venta || venta.clienteId !== cliente.id) throw new ErrorValidacion('La venta debe pertenecer al cliente seleccionado.', 'venta');
   }
   const creadoEnDispositivo = ahoraIso();
-  const datos: DatosMovimientoEnvase = { ...entrada, id: nuevoId(), clienteNombre: cliente.nombre, envase, cantidad: aCantidad(cantidad), nota: entrada.nota?.trim() || null, creadoEnDispositivo };
+  const datos: DatosMovimientoEnvase = {
+    ...entrada,
+    id: nuevoId(),
+    clienteId: cliente?.id ?? null,
+    clienteNombre: cliente?.nombre ?? null,
+    proveedorId: proveedor?.id ?? null,
+    proveedorNombre: proveedor?.nombre ?? null,
+    envase,
+    cantidad: aCantidad(cantidad),
+    nota: entrada.nota?.trim() || null,
+    creadoEnDispositivo,
+  };
   const movimiento: MovimientoEnvase = {
     ...datos,
-    clienteNombre: cliente.nombre,
     usuarioId: sesion.usuario.id,
     usuarioNombre: sesion.usuario.nombre,
   };
   return conAlmacenamiento(async () => {
-    const descripcion = `${cliente.nombre} · ${entrada.tipo === 'entrega' ? 'entrega' : entrada.tipo === 'devolucion' ? 'devolución' : entrada.tipo === 'saldo_inicial' ? 'saldo inicial' : 'ajuste'} ${cantidad} ${envase}`;
+    const descripcion = `${titularNombre} · ${entrada.tipo === 'entrega' ? 'entrega' : entrada.tipo === 'devolucion' ? 'devolución' : entrada.tipo === 'saldo_inicial' ? 'saldo inicial' : 'ajuste'} ${cantidad} ${envase}`;
     const op = await nuevaOperacion('envase.movimiento', datos, sesion, descripcion, movimiento.id);
     await db.transaction('rw', db.movimientosEnvase, db.operaciones, async () => {
       if (entrada.tipo === 'saldo_inicial') {
-        const anteriores = await db.movimientosEnvase.where('clienteId').equals(cliente.id).toArray();
-        if (anteriores.some((m) => m.envase.toLocaleLowerCase() === envase.toLocaleLowerCase() && m.tipo === 'saldo_inicial')) {
+        const anteriores = await db.movimientosEnvase.toArray();
+        if (anteriores.some((m) => mismoTitular(m) && m.envase.toLocaleLowerCase() === envase.toLocaleLowerCase() && m.tipo === 'saldo_inicial')) {
           throw new ErrorValidacion('Ya existe un saldo inicial para este envase. Usa un ajuste para corregirlo.', 'tipo');
         }
       }

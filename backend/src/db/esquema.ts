@@ -267,8 +267,10 @@ export const pagos = pgTable('pagos', {
 export const movimientosEnvase = pgTable('movimientos_envase', {
   id: uuid('id').primaryKey(),
   negocioId: uuid('negocio_id').notNull(),
-  clienteId: uuid('cliente_id').notNull(),
-  clienteNombre: text('cliente_nombre').notNull(),
+  clienteId: uuid('cliente_id'),
+  clienteNombre: text('cliente_nombre'),
+  proveedorId: uuid('proveedor_id'),
+  proveedorNombre: text('proveedor_nombre'),
   envase: text('envase').notNull(),
   tipo: text('tipo').$type<'entrega' | 'devolucion' | 'saldo_inicial' | 'ajuste'>().notNull(),
   cantidad: numeric('cantidad', { precision: 12, scale: 3 }).notNull(),

@@ -434,18 +434,36 @@ async function aplicarMovimientoEnvase(tx: Tx, datos: unknown, ctx: ContextoApli
   exigirPermiso(autor, 'envases.gestionar', 'registrar movimientos de envases');
   const m = parsear(esquemaMovimientoEnvase, datos);
   if (m.tipo === 'saldo_inicial' || m.tipo === 'ajuste') exigirPermiso(autor, 'envases.ajustar', 'registrar saldos iniciales o ajustes de envases');
-  const [cliente] = await tx.select({ id: clientes.id, nombre: clientes.nombre }).from(clientes).where(eq(clientes.id, m.clienteId));
-  if (!cliente) throw new Dependencia('El cliente del movimiento de envases no existe en el servidor.');
-  if (m.ventaId) {
-    const [v] = await tx.select({ id: ventas.id, clienteId: ventas.clienteId }).from(ventas).where(eq(ventas.id, m.ventaId));
-    if (!v) throw new Dependencia('La venta relacionada con el movimiento de envases no existe en el servidor.');
-    if (v.clienteId !== cliente.id) throw new Rechazo('La venta relacionada pertenece a otro cliente.');
+
+  let clienteId: string | null = null;
+  let clienteNombre: string | null = null;
+  let proveedorId: string | null = null;
+  let proveedorNombre: string | null = null;
+
+  if (m.clienteId) {
+    const [cliente] = await tx.select({ id: clientes.id, nombre: clientes.nombre }).from(clientes).where(eq(clientes.id, m.clienteId));
+    if (!cliente) throw new Dependencia('El cliente del movimiento de envases no existe en el servidor.');
+    clienteId = cliente.id;
+    clienteNombre = cliente.nombre;
+    if (m.ventaId) {
+      const [v] = await tx.select({ id: ventas.id, clienteId: ventas.clienteId }).from(ventas).where(eq(ventas.id, m.ventaId));
+      if (!v) throw new Dependencia('La venta relacionada con el movimiento de envases no existe en el servidor.');
+      if (v.clienteId !== cliente.id) throw new Rechazo('La venta relacionada pertenece a otro cliente.');
+    }
+  } else if (m.proveedorId) {
+    const [prov] = await tx.select({ id: proveedores.id, nombre: proveedores.nombre }).from(proveedores).where(eq(proveedores.id, m.proveedorId));
+    if (!prov) throw new Dependencia('El proveedor o rancho del movimiento de envases no existe en el servidor.');
+    proveedorId = prov.id;
+    proveedorNombre = prov.nombre;
   }
+
   await tx.insert(movimientosEnvase).values({
     id: m.id,
     negocioId: autor.negocioId,
-    clienteId: cliente.id,
-    clienteNombre: cliente.nombre,
+    clienteId,
+    clienteNombre,
+    proveedorId,
+    proveedorNombre,
     envase: m.envase,
     tipo: m.tipo,
     cantidad: m.cantidad,
@@ -456,8 +474,9 @@ async function aplicarMovimientoEnvase(tx: Tx, datos: unknown, ctx: ContextoApli
     usuarioNombre: autor.nombre,
     creadoEnDispositivo: ctx.creadoEnDispositivo,
   });
+  const titularNombre = clienteNombre ?? proveedorNombre ?? 'Sin titular';
   const accion = m.tipo === 'entrega' ? 'entregó' : m.tipo === 'devolucion' ? 'recibió de vuelta' : m.tipo === 'saldo_inicial' ? 'registró el saldo inicial de' : 'ajustó';
-  const resumen = `${cliente.nombre} · ${accion} ${m.cantidad} ${m.envase}${Number(m.cantidad) === 1 ? '' : 's'}`;
+  const resumen = `${titularNombre} · ${accion} ${m.cantidad} ${m.envase}${Number(m.cantidad) === 1 ? '' : 's'}`;
   await registrarAuditoria(tx, autor, 'inventario', `${autor.nombre} ${resumen}`, { tabla: 'movimientos_envase', registroId: m.id, fecha: ctx.creadoEnDispositivo });
   return resultado(resumen, [...ctx.revisionGeneral]);
 }
