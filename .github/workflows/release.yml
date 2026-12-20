@@ -1,0 +1,87 @@
+name: Release y Tag automático
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Calcular versión SemVer y crear Tag/Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout completo con historial y tags
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Calcular siguiente versión y publicar Tag + Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          # Si el commit actual ya tiene un tag de versión, no duplicar.
+          if git tag --points-at HEAD | grep -q '^MiCentralMX-v'; then
+            echo "HEAD ya cuenta con un tag de versión; se omite."
+            exit 0
+          fi
+
+          ULTIMO_TAG=$(git tag -l 'MiCentralMX-v*' --sort=-v:refname | head -n 1 || true)
+          if [ -z "$ULTIMO_TAG" ]; then
+            MAJOR=1
+            MINOR=0
+            PATCH=0
+            RANGO="HEAD"
+          else
+            VERSION="${ULTIMO_TAG#MiCentralMX-v}"
+            IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION"
+            RANGO="${ULTIMO_TAG}..HEAD"
+          fi
+
+          MENSAJES=$(git log "$RANGO" --pretty=format:'%s%n%b')
+          if [ -z "$MENSAJES" ]; then
+            echo "No hay commits nuevos desde ${ULTIMO_TAG:-inicio}."
+            exit 0
+          fi
+
+          # Reglas SemVer (Conventional Commits):
+          # - BREAKING CHANGE o feat!/fix! -> MAJOR (X+1.0.0)
+          # - feat: o feat(...):           -> MINOR (X.Y+1.0)
+          # - fix/style/refactor/ci/chore  -> PATCH (X.Y.Z+1)
+          if echo "$MENSAJES" | grep -Eq '(^BREAKING CHANGE:|^[a-z]+(\([^)]+\))?!:)'; then
+            MAJOR=$((MAJOR + 1))
+            MINOR=0
+            PATCH=0
+            TIPO="major"
+          elif echo "$MENSAJES" | grep -Eq '^feat(\([^)]+\))?:'; then
+            MINOR=$((MINOR + 1))
+            PATCH=0
+            TIPO="minor"
+          else
+            PATCH=$((PATCH + 1))
+            TIPO="patch"
+          fi
+
+          NUEVO_TAG="MiCentralMX-v${MAJOR}.${MINOR}.${PATCH}"
+          echo "Último tag: ${ULTIMO_TAG:-ninguno}"
+          echo "Tipo de cambio detectado: ${TIPO}"
+          echo "Nuevo tag: ${NUEVO_TAG}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git tag -a "$NUEVO_TAG" -m "Release ${NUEVO_TAG} (${TIPO})"
+          git push origin "$NUEVO_TAG"
+
+          gh release create "$NUEVO_TAG" \
+            --title "$NUEVO_TAG" \
+            --generate-notes
