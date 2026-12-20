@@ -1,24 +1,37 @@
-import { DollarSign, PackagePlus, Pencil, Tag, Truck } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Check, LoaderCircle, PackagePlus, Pencil, Plus, Tag, Truck, X } from 'lucide-react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
+import { mensajeError } from '../../api/cliente';
 import { useSesionActiva } from '../../auth/SesionContext';
+import { useAvisos } from '../../componentes/Avisos';
 import { EstadoVacio, Esqueleto } from '../../componentes/Estados';
 import { Buscador } from '../../componentes/Formulario';
 import { BannerSinConexion } from '../../componentes/Sincronizacion';
+import type { ProductoVista } from '../../dominio/consultas';
+import { editarProducto } from '../../dominio/enLinea';
 import { useCatalogo } from '../../hooks/useDatosLocales';
 import { useFormato } from '../../hooks/useFormato';
 import { EncabezadoPagina } from '../../layout/Encabezados';
-import { D, formatoMXN } from '../../lib/dinero';
+import { D } from '../../lib/dinero';
+import { nuevoId } from '../../lib/ids';
+import { useConectividad } from '../../sync/conectividad';
 
 /**
  * Catálogo de productos y clasificaciones (separado del stock operativo de Carga del día / Inventario).
- * Permite dar de alta productos y tipos/calidades sin exigir precio fijo ni existencia inicial.
+ * Sin precios ni existencias: permite registrar productos y agregar clasificaciones rápido en línea.
  */
 export default function Productos() {
   const { puede } = useSesionActiva();
+  const avisar = useAvisos();
+  const { enLinea } = useConectividad();
   const formato = useFormato();
   const catalogo = useCatalogo();
   const [q, setQ] = useState('');
+
+  const [agregandoEn, setAgregandoEn] = useState<string | null>(null);
+  const [nuevaClas, setNuevaClas] = useState('');
+  const [errorClas, setErrorClas] = useState<string | null>(null);
+  const [guardandoClas, setGuardandoClas] = useState(false);
 
   const lista = useMemo(() => {
     if (!catalogo) return [];
@@ -42,19 +55,154 @@ export default function Productos() {
   }
 
   const totalClasificaciones = catalogo.reduce((acc, p) => acc + p.clasificaciones.length, 0);
+  const puedeEditar = puede('catalogo.editar');
+
+  const abrirAgregarClas = (productoId: string) => {
+    setAgregandoEn(productoId);
+    setNuevaClas('');
+    setErrorClas(null);
+  };
+
+  const cerrarAgregarClas = () => {
+    if (guardandoClas) return;
+    setAgregandoEn(null);
+    setNuevaClas('');
+    setErrorClas(null);
+  };
+
+  const guardarNuevaClas = async (ev: FormEvent, p: ProductoVista) => {
+    ev.preventDefault();
+    const nombreLimpio = nuevaClas.trim();
+    if (!nombreLimpio) {
+      setErrorClas('Escribe el nombre de la clasificación.');
+      return;
+    }
+    const yaExiste = p.clasificaciones.some(
+      (c) => !c.clasificacion.archivadoEn && c.clasificacion.nombre.trim().toLowerCase() === nombreLimpio.toLowerCase(),
+    );
+    if (yaExiste) {
+      setErrorClas('Esa clasificación ya existe en este producto.');
+      return;
+    }
+    setGuardandoClas(true);
+    setErrorClas(null);
+    try {
+      const activas = p.clasificaciones.filter((c) => !c.clasificacion.archivadoEn);
+      await editarProducto(p.producto.id, {
+        nombre: p.producto.nombre,
+        unidadId: p.producto.unidadId,
+        umbralBajo: D(p.producto.umbralBajo || 0).toString(),
+        kilogramosPorUnidad: p.producto.kilogramosPorUnidad ?? null,
+        clasificaciones: [
+          ...activas.map((c) => ({
+            id: c.clasificacion.id,
+            nombre: c.clasificacion.nombre,
+            precio: D(c.clasificacion.precio).toString(),
+          })),
+          {
+            id: nuevoId(),
+            nombre: nombreLimpio,
+            precio: '0',
+          },
+        ],
+      });
+      avisar(`Clasificación “${nombreLimpio}” agregada a ${p.producto.nombre}`);
+      setAgregandoEn(null);
+      setNuevaClas('');
+    } catch (e) {
+      setErrorClas(mensajeError(e));
+    } finally {
+      setGuardandoClas(false);
+    }
+  };
+
+  const renderFormInline = (p: ProductoVista) => (
+    <form
+      onSubmit={(ev) => void guardarNuevaClas(ev, p)}
+      className="pila-8"
+      style={{
+        marginTop: 10,
+        padding: 10,
+        borderRadius: 12,
+        background: 'var(--primario-fondo, #f3f7f4)',
+        border: '1px solid var(--borde)',
+      }}
+    >
+      <div className="fila" style={{ gap: 8, alignItems: 'center' }}>
+        <input
+          type="text"
+          className="inp"
+          autoFocus
+          placeholder="Ej. Tercera / Chico"
+          aria-label={`Nueva clasificación para ${p.producto.nombre}`}
+          value={nuevaClas}
+          disabled={guardandoClas}
+          onChange={(e) => {
+            setNuevaClas(e.target.value);
+            if (errorClas) setErrorClas(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') cerrarAgregarClas();
+          }}
+          style={{ flex: 1, minHeight: 40, padding: '6px 12px', fontSize: 14, background: 'var(--fondo-tarjeta, #fff)' }}
+        />
+        <button
+          type="submit"
+          className="btn btn-p btn-sm"
+          disabled={guardandoClas || !enLinea}
+          style={{ minHeight: 40, padding: '0 12px' }}
+        >
+          {guardandoClas ? <LoaderCircle className="ic-sm girar" /> : <Check className="ic-sm" />}
+          Guardar
+        </button>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Cancelar"
+          disabled={guardandoClas}
+          onClick={cerrarAgregarClas}
+          style={{ width: 38, height: 38 }}
+        >
+          <X className="ic-sm" />
+        </button>
+      </div>
+      {errorClas && <p className="err-msg" style={{ fontSize: 13 }}>{errorClas}</p>}
+    </form>
+  );
+
+  const botonAgregarChip = (p: ProductoVista) =>
+    puedeEditar ? (
+      <button
+        type="button"
+        disabled={!enLinea}
+        title={!enLinea ? 'Necesitas conexión para agregar clasificaciones' : `Agregar clasificación a ${p.producto.nombre}`}
+        onClick={() => abrirAgregarClas(p.producto.id)}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 4,
+          padding: '4px 10px',
+          borderRadius: 999,
+          border: '1px dashed var(--primario)',
+          background: 'transparent',
+          color: 'var(--primario)',
+          fontSize: 12,
+          fontWeight: 600,
+          cursor: enLinea ? 'pointer' : 'not-allowed',
+          opacity: enLinea ? 1 : 0.5,
+        }}
+      >
+        <Plus size={14} />
+        Clasificación
+      </button>
+    ) : null;
 
   const acciones = (
     <>
-      {puede('catalogo.editar') && (
+      {puedeEditar && (
         <Link className="btn btn-p" to="/inventario/nuevo?desde=productos">
           <PackagePlus className="ic" />
           Agregar producto
-        </Link>
-      )}
-      {puede('catalogo.editar_precios') && (
-        <Link className="btn btn-s" to="/inventario/precios">
-          <DollarSign className="ic" />
-          Precios de hoy
         </Link>
       )}
       {puede('compras.crear') && (
@@ -72,9 +220,9 @@ export default function Productos() {
       <EstadoVacio
         icono={Tag}
         titulo="Tu catálogo está vacío"
-        texto="Registra aquí tus productos y sus clasificaciones (Primera, Segunda, etc.). No necesitas poner precio ni stock; la mercancía entra después en Carga del día."
+        texto="Registra aquí tus productos y sus clasificaciones (Primera, Segunda, etc.). La mercancía y el inventario entran después en Carga del día."
         acciones={
-          puede('catalogo.editar') && (
+          puedeEditar && (
             <Link className="btn btn-p" to="/inventario/nuevo?desde=productos">
               <PackagePlus className="ic" />
               Agregar primer producto
@@ -93,44 +241,43 @@ export default function Productos() {
   } else if (formato === 'telefono') {
     contenido = (
       <section className="pila" aria-label="Catálogo de productos">
-        {lista.map((p) => (
-          <article key={p.producto.id} className="card" style={{ overflow: 'hidden' }}>
-            <div className="fila-sep" style={{ padding: '12px 14px 8px' }}>
-              <Link
-                to={puede('catalogo.editar') ? `/inventario/${p.producto.id}/editar?desde=productos` : `/inventario/${p.producto.id}`}
-                style={{ textDecoration: 'none', color: 'var(--texto)', minWidth: 0, flex: 1 }}
-              >
-                <h3 style={{ fontSize: 16, fontWeight: 600 }}>{p.producto.nombre}</h3>
-                <p className="t-aux">
-                  Por {p.unidad.nombre}
-                  {p.producto.kilogramosPorUnidad ? ` · ${p.producto.kilogramosPorUnidad} kg` : ''}
-                </p>
-              </Link>
-              {puede('catalogo.editar') && (
+        {lista.map((p) => {
+          const abierto = agregandoEn === p.producto.id;
+          return (
+            <article key={p.producto.id} className="card" style={{ padding: 14 }}>
+              <div className="fila-sep" style={{ gap: 8, alignItems: 'flex-start' }}>
                 <Link
-                  className="icon-btn"
-                  to={`/inventario/${p.producto.id}/editar?desde=productos`}
-                  aria-label={`Editar ${p.producto.nombre}`}
+                  to={puedeEditar ? `/inventario/${p.producto.id}/editar?desde=productos` : `/inventario/${p.producto.id}`}
+                  style={{ textDecoration: 'none', color: 'var(--texto)', minWidth: 0, flex: 1 }}
                 >
-                  <Pencil className="ic-sm" />
+                  <h3 style={{ fontSize: 16, fontWeight: 600 }}>{p.producto.nombre}</h3>
+                  <p className="t-aux">
+                    Por {p.unidad.nombre}
+                    {p.producto.kilogramosPorUnidad ? ` · ${p.producto.kilogramosPorUnidad} kg` : ''}
+                  </p>
                 </Link>
-              )}
-            </div>
-            {p.clasificaciones.map((c) => {
-              const esVariable = D(c.clasificacion.precio).eq(0);
-              return (
-                <div key={c.clasificacion.id} className="fila-sep" style={{ padding: '8px 14px', borderTop: '1px solid var(--gris-1)', gap: 8 }}>
-                  <span style={{ fontSize: 15, minWidth: 0 }}>{c.clasificacion.nombre}</span>
-                  {esVariable ? (
-                    <span className="pill pill-gris" style={{ fontSize: 12 }}>Precio variable</span>
-                  ) : (
-                    <span className="num" style={{ fontWeight: 600 }}>{formatoMXN(c.clasificacion.precio)}</span>
-                  )}
-                </div>
-              );
-            })}
-          </article>
-        ))}
+                {puedeEditar && (
+                  <Link
+                    className="icon-btn"
+                    to={`/inventario/${p.producto.id}/editar?desde=productos`}
+                    aria-label={`Editar ${p.producto.nombre}`}
+                  >
+                    <Pencil className="ic-sm" />
+                  </Link>
+                )}
+              </div>
+              <div className="fila" style={{ flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+                {p.clasificaciones.map((c) => (
+                  <span key={c.clasificacion.id} className="pill pill-gris" style={{ fontSize: 13 }}>
+                    {c.clasificacion.nombre}
+                  </span>
+                ))}
+                {!abierto && botonAgregarChip(p)}
+              </div>
+              {abierto && renderFormInline(p)}
+            </article>
+          );
+        })}
       </section>
     );
   } else {
@@ -143,66 +290,53 @@ export default function Productos() {
                 <th>Producto</th>
                 <th>Se vende por</th>
                 <th>Clasificaciones</th>
-                <th>Precio de referencia</th>
                 <th className="r">Acciones</th>
               </tr>
             </thead>
             <tbody>
-              {lista.map((p) => (
-                <tr key={p.producto.id}>
-                  <td>
-                    <Link
-                      to={`/inventario/${p.producto.id}`}
-                      style={{ textDecoration: 'none', color: 'var(--texto)', fontWeight: 600 }}
-                    >
-                      {p.producto.nombre}
-                    </Link>
-                    {p.producto.kilogramosPorUnidad && (
-                      <p className="t-aux">{p.producto.kilogramosPorUnidad} kg por {p.unidad.nombre}</p>
-                    )}
-                  </td>
-                  <td style={{ textTransform: 'capitalize' }}>{p.unidad.nombre}</td>
-                  <td>
-                    <div className="fila" style={{ flexWrap: 'wrap', gap: 6 }}>
-                      {p.clasificaciones.map((c) => (
-                        <span key={c.clasificacion.id} className="pill pill-gris" style={{ fontSize: 12 }}>
-                          {c.clasificacion.nombre}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  <td>
-                    <div className="pila" style={{ gap: 4 }}>
-                      {p.clasificaciones.map((c) => {
-                        const esVariable = D(c.clasificacion.precio).eq(0);
-                        return (
-                          <div key={c.clasificacion.id} className="fila" style={{ gap: 6, fontSize: 13 }}>
-                            <span className="t-2">{c.clasificacion.nombre}:</span>
-                            {esVariable ? (
-                              <span className="t-aux" style={{ fontStyle: 'italic' }}>Variable</span>
-                            ) : (
-                              <span className="num" style={{ fontWeight: 600 }}>{formatoMXN(c.clasificacion.precio)}</span>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </td>
-                  <td className="r">
-                    <div className="fila" style={{ justifyContent: 'flex-end', gap: 6 }}>
-                      {puede('catalogo.editar') && (
-                        <Link className="btn btn-q btn-sm" to={`/inventario/${p.producto.id}/editar?desde=productos`}>
-                          <Pencil className="ic-sm" />
-                          Editar
-                        </Link>
-                      )}
-                      <Link className="btn btn-g btn-sm" to={`/inventario/${p.producto.id}`}>
-                        Ver stock
+              {lista.map((p) => {
+                const abierto = agregandoEn === p.producto.id;
+                return (
+                  <tr key={p.producto.id}>
+                    <td style={{ verticalAlign: 'top' }}>
+                      <Link
+                        to={`/inventario/${p.producto.id}`}
+                        style={{ textDecoration: 'none', color: 'var(--texto)', fontWeight: 600 }}
+                      >
+                        {p.producto.nombre}
                       </Link>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                      {p.producto.kilogramosPorUnidad && (
+                        <p className="t-aux">{p.producto.kilogramosPorUnidad} kg por {p.unidad.nombre}</p>
+                      )}
+                    </td>
+                    <td style={{ textTransform: 'capitalize', verticalAlign: 'top' }}>{p.unidad.nombre}</td>
+                    <td style={{ verticalAlign: 'top', minWidth: 280 }}>
+                      <div className="fila" style={{ flexWrap: 'wrap', gap: 6 }}>
+                        {p.clasificaciones.map((c) => (
+                          <span key={c.clasificacion.id} className="pill pill-gris" style={{ fontSize: 13 }}>
+                            {c.clasificacion.nombre}
+                          </span>
+                        ))}
+                        {!abierto && botonAgregarChip(p)}
+                      </div>
+                      {abierto && renderFormInline(p)}
+                    </td>
+                    <td className="r" style={{ verticalAlign: 'top' }}>
+                      <div className="fila" style={{ justifyContent: 'flex-end', gap: 6 }}>
+                        {puedeEditar && (
+                          <Link className="btn btn-q btn-sm" to={`/inventario/${p.producto.id}/editar?desde=productos`}>
+                            <Pencil className="ic-sm" />
+                            Editar
+                          </Link>
+                        )}
+                        <Link className="btn btn-g btn-sm" to={`/inventario/${p.producto.id}`}>
+                          Ver stock
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -224,7 +358,7 @@ export default function Productos() {
             <div style={{ flex: '1 1 260px' }}>
               <Buscador valor={q} alCambiar={setQ} etiqueta="Buscar producto" marcador="Buscar producto o clasificación…" />
             </div>
-            {formato === 'telefono' && puede('catalogo.editar') && (
+            {formato === 'telefono' && puedeEditar && (
               <Link className="btn btn-p btn-sm" to="/inventario/nuevo?desde=productos">
                 <PackagePlus className="ic-sm" />
                 Agregar
