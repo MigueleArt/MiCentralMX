@@ -37,6 +37,7 @@ import { useTotalesCargaDelDia } from '../../hooks/useDatosLocales';
 import { formatoMXN, formatoMXNSigno, D } from '../../lib/dinero';
 import { formatoDiaFecha, formatoDia, formatoHora } from '../../lib/fechas';
 import { EncabezadoPagina } from '../../layout/Encabezados';
+import { PrimerosPasos } from './PrimerosPasos';
 import './inicio.css';
 
 interface Acceso {
@@ -273,6 +274,7 @@ export default function Inicio() {
               </button>
             )}
           </div>
+          <PrimerosPasos />
           <div className="rejilla-2">
             <Kpi tono="verde" icono={Receipt} to="/ventas" etiqueta="Ventas de hoy" valor={formatoMXN(r.ventas.total)} detalle={`${r.ventas.cantidad} ${r.ventas.cantidad === 1 ? 'venta' : 'ventas'}`} />
             <Kpi tono="ambar" icono={HandCoins} to="/deudas" etiqueta="Por cobrar" valor={formatoMXN(deudas.porCobrar)} detalle={`${deudas.clientes} ${deudas.clientes === 1 ? 'cliente' : 'clientes'}`} />
@@ -351,6 +353,7 @@ export default function Inicio() {
             {formato === 'pc' && <kbd className="kbd-atajo">Ctrl K</kbd>}
           </button>
         )}
+        <PrimerosPasos />
         <div className="inicio-resumen">
           <Kpi grande to="/carga" icono={Truck} etiqueta="Carga del día" valor={`${cargaDelDia?.queda.toString() ?? '0'} quedan`} detalle={`Cargado: ${cargaDelDia?.cargado.toString() ?? '0'} · Vendido: ${cargaDelDia?.vendido.toString() ?? '0'}`} />
           <Kpi grande tono="verde" to="/ventas" icono={Receipt} etiqueta="Ventas de hoy" valor={formatoMXN(r.ventas.total)} detalle={`${r.ventas.cantidad} ventas`} />
