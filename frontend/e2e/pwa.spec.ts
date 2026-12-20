@@ -50,7 +50,7 @@ test.describe('Validación de PWA y Manifiesto', () => {
     await iniciarSesion(page, 'rodolfo');
 
     await expect(page.getByRole('heading', { name: 'Bienvenido a MiCentralMX' })).toHaveCount(0);
-    await expect(page.locator('text=Nueva venta')).toBeVisible();
+    await expect(page.locator('text=Nueva venta').first()).toBeVisible();
   });
 
   test('muestra el onboarding al Dueño en la PWA móvil instalada una sola vez', async ({ page }, testInfo) => {
@@ -60,11 +60,11 @@ test.describe('Validación de PWA y Manifiesto', () => {
 
     await expect(page.getByRole('heading', { name: 'Bienvenido a MiCentralMX' })).toBeVisible();
     await completarOnboarding(page);
-    await expect(page.locator('text=Nueva venta')).toBeVisible();
+    await expect(page.locator('text=Nueva venta').first()).toBeVisible();
 
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Bienvenido a MiCentralMX' })).toHaveCount(0);
-    await expect(page.locator('text=Nueva venta')).toBeVisible();
+    await expect(page.locator('text=Nueva venta').first()).toBeVisible();
   });
 
   test('no muestra el onboarding a un Administrador aunque use la PWA móvil instalada', async ({ page }, testInfo) => {
@@ -73,6 +73,6 @@ test.describe('Validación de PWA y Manifiesto', () => {
     await iniciarSesion(page, 'ana');
 
     await expect(page.getByRole('heading', { name: 'Bienvenido a MiCentralMX' })).toHaveCount(0);
-    await expect(page.locator('text=Nueva venta')).toBeVisible();
+    await expect(page.locator('text=Nueva venta').first()).toBeVisible();
   });
 });

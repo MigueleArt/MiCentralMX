@@ -86,7 +86,8 @@ export const esquemaMovimientoDinero = z.object({
 
 export const esquemaMovimientoEnvase = z.object({
   id,
-  clienteId: id,
+  clienteId: id.nullable().optional().default(null),
+  proveedorId: id.nullable().optional().default(null),
   envase: z.string().trim().min(1).max(60),
   tipo: z.enum(['entrega', 'devolucion', 'saldo_inicial', 'ajuste']),
   cantidad: decimal,
@@ -94,6 +95,12 @@ export const esquemaMovimientoEnvase = z.object({
   nota: z.string().trim().max(300).nullable(),
   ventaId: id.nullable(),
 }).superRefine((m, ctx) => {
+  if (Boolean(m.clienteId) === Boolean(m.proveedorId)) {
+    ctx.addIssue({ code: 'custom', path: ['clienteId'], message: 'Indica un cliente o un proveedor/rancho (solo uno).' });
+  }
+  if (m.ventaId && !m.clienteId) {
+    ctx.addIssue({ code: 'custom', path: ['ventaId'], message: 'Solo los movimientos de cliente pueden asociarse a una venta.' });
+  }
   const n = Number(m.cantidad);
   if (!Number.isSafeInteger(n) || n < 0 || (m.tipo !== 'saldo_inicial' && n === 0)) {
     ctx.addIssue({ code: 'custom', path: ['cantidad'], message: 'La cantidad debe ser un entero mayor que cero (el saldo inicial puede ser cero).' });

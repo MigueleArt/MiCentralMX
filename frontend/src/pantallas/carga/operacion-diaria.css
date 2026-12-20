@@ -31,3 +31,18 @@
   .operacion-mas{width:29px;height:29px;right:7px;bottom:7px;border-radius:9px}
   .operacion-venta-grid{gap:10px}
 }
+.operacion-cajas{padding:14px;border:1px solid #d4e3dc;border-radius:15px;background:#f6faf8;display:grid;gap:12px}
+.operacion-cajas-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.operacion-cajas-titulo{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:750;color:#145c48}
+.operacion-cajas-top select{height:36px;padding:0 10px;border:1px solid #c5d7cf;border-radius:9px;background:#fff;color:inherit;font:inherit;font-size:13.5px;font-weight:650}
+.operacion-cajas-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.operacion-cajas-col{display:grid;gap:6px}
+.operacion-cajas-col label{font-size:12.5px;font-weight:700;color:var(--texto,#182c30)}
+.operacion-cajas-step{display:flex;align-items:center;gap:6px}
+.operacion-cajas-step button{width:38px;height:40px;flex:none;border:1px solid #c5d7cf;border-radius:10px;background:#fff;color:#176b50;display:grid;place-items:center;cursor:pointer}
+.operacion-cajas-step button:disabled{opacity:.4;cursor:not-allowed}
+.operacion-cajas-step input{width:100%;min-width:0;height:40px;border:1px solid #c5d7cf;border-radius:10px;background:#fff;text-align:center;font:inherit;font-size:16px;font-weight:750;color:inherit}
+.operacion-cajas-atajo{justify-self:start;padding:4px 9px;border:1px solid #b8d7ca;border-radius:999px;background:#e7f4ee;color:#115743;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+.operacion-cajas-resumen{margin:0;font-size:12.5px;color:#39524c}
+.operacion-cajas-resumen.aviso{color:#9a5205;font-weight:650}
+@media(max-width:500px){.operacion-cajas-grid{grid-template-columns:1fr}}

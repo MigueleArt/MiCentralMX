@@ -29,7 +29,15 @@ function useVisibles(lista: Destino[]) {
 
 const activo = (ruta: string, actual: string) => (ruta === '/' ? actual === '/' : actual === ruta || actual.startsWith(`${ruta}/`));
 
-function NavInferior({ destinos, vibracion }: { destinos: Destino[]; vibracion: boolean }) {
+function NavInferior({
+  destinos,
+  vibracion,
+  alNavegar,
+}: {
+  destinos: Destino[];
+  vibracion: boolean;
+  alNavegar: (ruta: string) => void;
+}) {
   const { pathname } = useLocation();
   const vencidas = useVencidas();
   return (
@@ -39,7 +47,11 @@ function NavInferior({ destinos, vibracion }: { destinos: Destino[]; vibracion: 
           key={d.ruta}
           to={d.ruta}
           end={d.ruta === '/'}
-          onClick={() => vibrarSuave(vibracion, 6)}
+          onClick={(e) => {
+            e.preventDefault();
+            vibrarSuave(vibracion, 6);
+            alNavegar(d.ruta);
+          }}
           className={activo(d.ruta, pathname) && !(d.ruta === '/inventario' && pathname.startsWith('/inventario/mermas')) ? 'on' : ''}
         >
           <d.icono className="ic" />
@@ -164,11 +176,26 @@ export function AppShell() {
   const conNav = formato === 'telefono' && (CON_NAV.includes(pathname) || rutasBarraMovil.includes(pathname));
   const puedeBuscar = puede('inventario.ver');
 
-  const alNavegarSwipe = useCallback(
-    (ruta: string) => {
-      navegar(ruta);
+  /**
+   * Historial limpio en móvil (comportamiento nativo Android/iOS):
+   * evita apilar decenas de pestañas para que el botón Atrás regrese directo a Inicio y luego salga de la app.
+   */
+  const navegarPestanaMovil = useCallback(
+    (destino: string) => {
+      if (destino === pathname) return;
+      if (destino === '/') {
+        const idx = typeof window !== 'undefined' ? (window.history.state as { idx?: number } | null)?.idx ?? 0 : 0;
+        if (idx === 1) navegar(-1);
+        else navegar('/', { replace: true });
+        return;
+      }
+      if (pathname === '/') {
+        navegar(destino);
+        return;
+      }
+      navegar(destino, { replace: true });
     },
-    [navegar],
+    [navegar, pathname],
   );
 
   const alRefrescar = useCallback(async () => {
@@ -182,7 +209,7 @@ export function AppShell() {
     vibracion: preferencias.vibracion,
     rutasBarra: rutasBarraMovil,
     rutaActual: pathname,
-    alNavegar: alNavegarSwipe,
+    alNavegar: navegarPestanaMovil,
     alRefrescar,
   });
 
@@ -226,7 +253,7 @@ export function AppShell() {
           )}
           <Outlet />
         </div>
-        {conNav && <NavInferior destinos={barraMovil} vibracion={preferencias.vibracion} />}
+        {conNav && <NavInferior destinos={barraMovil} vibracion={preferencias.vibracion} alNavegar={navegarPestanaMovil} />}
       </div>
       {buscadorAbierto && <BuscadorRapidoProductos alCerrar={() => setBuscadorAbierto(false)} />}
     </BuscadorProductosContext.Provider>

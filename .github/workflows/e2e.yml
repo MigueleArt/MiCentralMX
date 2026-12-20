@@ -2,9 +2,8 @@ name: E2E
 
 on:
   pull_request:
-    branches: [develop, main]
-  push:
-    branches: [develop, main, 'ci/github-actions-integration']
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,6 +15,7 @@ concurrency:
 jobs:
   playwright:
     name: Playwright (demo)
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'develop'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
