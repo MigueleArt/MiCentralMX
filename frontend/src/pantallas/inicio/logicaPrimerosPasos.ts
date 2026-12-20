@@ -81,7 +81,7 @@ export function calcularPrimerosPasos(
       numero: 5,
       titulo: 'Haz tu primera venta',
       descripcion: 'Cobra de contado o crédito; la app descuenta inventario incluso sin Internet.',
-      accion: 'Nueva venta',
+      accion: 'Ir a vender',
       ruta: '/ventas/nueva',
       permiso: 'ventas.crear',
       completado: conteos.ventas > 0,
