@@ -135,7 +135,7 @@ export default function OperacionDiaria({ soloVentas = false }: { soloVentas?: b
     const clasificacion = producto?.clasificaciones.find((c) => c.clasificacion.id === clasificacionId);
     if (producto && clasificacion) {
       setSeleccion(clasificacionId);
-      setPrecio(clasificacion.clasificacion.precio);
+      setPrecio(D(clasificacion.clasificacion.precio).gt(0) ? clasificacion.clasificacion.precio : '');
       if (soloVentas) setInventarioExpandido(false);
     }
     preseleccionAplicada.current = true;
@@ -172,10 +172,13 @@ export default function OperacionDiaria({ soloVentas = false }: { soloVentas?: b
     const existenteTicket = ticket.find((x) => x.clasificacionId === clase.id);
     const yaEnTicket = D(existenteTicket?.cantidad ?? 0);
     if (yaEnTicket.plus(cantidad).gt(existenciaDia)) return setError(`Solo hay ${existenciaDia.toString()} ${clase.unidad.plural} disponibles hoy.`);
-    if (!puedeCambiarPrecio && !D(precio || clase.precio).eq(clase.precio)) return setError('Tu rol no permite cambiar el precio de venta.');
+    const esPrecioVariable = D(clase.precio).eq(0);
+    const precioFinal = precio ? precio : clase.precio;
+    if (!D(precioFinal || 0).gt(0)) return setError('Escribe el precio de venta para esta clasificación.');
+    if (!esPrecioVariable && !puedeCambiarPrecio && !D(precioFinal).eq(clase.precio)) return setError('Tu rol no permite cambiar el precio de venta.');
     setTicket((actual) => {
       const anterior = actual.find((x) => x.clasificacionId === clase.id);
-      if (anterior) return actual.map((x) => x.clasificacionId === clase.id ? { ...x, cantidad: D(x.cantidad).plus(cantidad).toString() } : x);
+      if (anterior) return actual.map((x) => x.clasificacionId === clase.id ? { ...x, cantidad: D(x.cantidad).plus(cantidad).toString(), precio: precioFinal } : x);
       return [...actual, {
         clasificacionId: clase.id,
         cantidad,
@@ -184,7 +187,7 @@ export default function OperacionDiaria({ soloVentas = false }: { soloVentas?: b
         unidadPlural: clase.unidad.plural,
         kilogramosPorUnidad: clase.kilogramosPorUnidad,
         origenInventario: tarjeta.origenInventario,
-        precio: precio || clase.precio,
+        precio: precioFinal,
       }];
     });
     setError(null);
@@ -332,8 +335,8 @@ export default function OperacionDiaria({ soloVentas = false }: { soloVentas?: b
             ) : (
               <div className="operacion-productos">
                 {tarjetasVenta.map((x) => (
-                  <button type="button" key={x.clasificacionId} className={`operacion-producto ${seleccion === x.clasificacionId ? 'seleccionado' : ''}`} onClick={() => { setSeleccion(x.clasificacionId); setCantidad('1'); setPrecio(x.precio); setError(null); if (soloVentas) setInventarioExpandido(false); }}>
-                    <span><strong>{x.clasificacionNombre}</strong><small>{x.productoNombre}{x.kilogramosPorUnidad ? ` · ${x.kilogramosPorUnidad} kg por ${x.unidad.nombre}` : ''}{x.origenInventario === 'general' ? ' · inventario' : ''}</small></span>
+                  <button type="button" key={x.clasificacionId} className={`operacion-producto ${seleccion === x.clasificacionId ? 'seleccionado' : ''}`} onClick={() => { setSeleccion(x.clasificacionId); setCantidad('1'); setPrecio(D(x.precio).gt(0) ? x.precio : ''); setError(null); if (soloVentas) setInventarioExpandido(false); }}>
+                    <span><strong>{x.clasificacionNombre}</strong><small>{x.productoNombre}{x.kilogramosPorUnidad ? ` · ${x.kilogramosPorUnidad} kg por ${x.unidad.nombre}` : ''}{D(x.precio).eq(0) ? ' · precio variable' : ''}{x.origenInventario === 'general' ? ' · inventario' : ''}</small></span>
                     <span className="operacion-stock"><b>{x.disponible.toString()}</b> {x.unidad.plural}{x.kilogramosPorUnidad && <small>{kilosDe(x.disponible.toString(), x.kilogramosPorUnidad)} kg</small>}</span>
                     <span className="operacion-mas"><Plus size={22} /></span>
                   </button>
@@ -350,11 +353,13 @@ export default function OperacionDiaria({ soloVentas = false }: { soloVentas?: b
                 const clase = tarjetasVenta.find((c) => c.clasificacionId === seleccion)!;
                 const existencia = clase?.disponible ?? D(0);
                 if (!clase) return <p className="operacion-vacio">La clasificación ya no está disponible.</p>;
+                const esPrecioVariable = D(clase.precio).eq(0);
+                const permiteEditarPrecio = puedeCambiarPrecio || esPrecioVariable;
                 return <>
                   <h3 className="operacion-titulo">{clase.clasificacionNombre}</h3>
                   <div className="operacion-control"><b>Cantidad de {clase.unidad.plural}</b><div className="operacion-cantidad"><button type="button" aria-label="Restar uno" onClick={() => setCantidad((v) => Decimal.max(0, D(v || 0).minus(1)).toString())}><Minus /></button><input type="number" min="0" step={clase.unidad.permiteDecimales ? '0.01' : '1'} value={cantidad} onChange={(e) => setCantidad(e.target.value)} /><button type="button" aria-label="Sumar uno" onClick={() => setCantidad((v) => D(v || 0).plus(1).toString())}><Plus /></button><small>{existencia.toString()} disponibles {clase.kilogramosPorUnidad ? `· ${kilosDe(existencia.toString(), clase.kilogramosPorUnidad)} kg` : ''}</small></div></div>
-                  <label className="operacion-campo margen-arriba">Precio por {clase.unidad.nombre}{puedeCambiarPrecio ? '' : ' · catálogo'}
-                    <input type="number" min="0" step="0.5" value={precio || clase.precio} readOnly={!puedeCambiarPrecio} onChange={(e) => setPrecio(e.target.value)} />
+                  <label className="operacion-campo margen-arriba">Precio por {clase.unidad.nombre}{esPrecioVariable ? ' · variable (capturar hoy)' : puedeCambiarPrecio ? '' : ' · catálogo'}
+                    <input type="number" min="0" step="0.5" placeholder={esPrecioVariable ? 'Ej. 380' : '0.00'} value={esPrecioVariable ? precio : (precio || clase.precio)} readOnly={!permiteEditarPrecio} onChange={(e) => setPrecio(e.target.value)} />
                   </label>
                   <button type="button" className="operacion-boton principal ancho margen-arriba" onClick={agregarAlTicket}><Plus size={18} /> Agregar al ticket</button>
                 </>;

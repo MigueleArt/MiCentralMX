@@ -1,6 +1,6 @@
-import { Archive, CircleAlert, LoaderCircle, Plus, Trash2, WifiOff } from 'lucide-react';
+import { Archive, ChevronDown, CircleAlert, LoaderCircle, Plus, Trash2, WifiOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { mensajeError } from '../../api/cliente';
 import { useSesionActiva } from '../../auth/SesionContext';
 import { useAvisos } from '../../componentes/Avisos';
@@ -30,6 +30,8 @@ interface ClasForm {
  */
 export default function FormProducto() {
   const { id } = useParams();
+  const [params] = useSearchParams();
+  const desdeProductos = params.get('desde') === 'productos';
   const navegar = useNavigate();
   const avisar = useAvisos();
   const { puede } = useSesionActiva();
@@ -43,6 +45,7 @@ export default function FormProducto() {
   const [kilogramosPorUnidad, setKilogramosPorUnidad] = useState('');
   const [umbral, setUmbral] = useState('');
   const [clas, setClas] = useState<ClasForm[]>([{ id: nuevoId(), nombre: '', precio: '', existenciaInicial: '', nueva: true }]);
+  const [mostrarStockInicial, setMostrarStockInicial] = useState(false);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -54,11 +57,17 @@ export default function FormProducto() {
     setKilogramosPorUnidad(existente.producto.kilogramosPorUnidad !== undefined
       ? existente.producto.kilogramosPorUnidad ?? ''
       : existente.unidad.kilogramosPorUnidad ?? (existente.unidad.nombre === 'kg' ? '1' : ''));
-    setUmbral(D(existente.producto.umbralBajo).toString());
+    setUmbral(D(existente.producto.umbralBajo).gt(0) ? D(existente.producto.umbralBajo).toString() : '');
     setClas(
       existente.clasificaciones
         .filter((c) => !c.clasificacion.archivadoEn)
-        .map((c) => ({ id: c.clasificacion.id, nombre: c.clasificacion.nombre, precio: D(c.clasificacion.precio).toString(), existenciaInicial: '', nueva: false })),
+        .map((c) => ({
+          id: c.clasificacion.id,
+          nombre: c.clasificacion.nombre,
+          precio: D(c.clasificacion.precio).gt(0) ? D(c.clasificacion.precio).toString() : '',
+          existenciaInicial: '',
+          nueva: false,
+        })),
     );
   }
   if (!catalogo || !unidades || nombre === null) {
@@ -84,7 +93,7 @@ export default function FormProducto() {
     if (clas.length === 0) e.clas = 'Agrega al menos una clasificación.';
     clas.forEach((c) => {
       if (!c.nombre.trim()) e[`nombre-${c.id}`] = 'Escribe el nombre.';
-      if (!c.precio || D(c.precio).lte(0)) e[`precio-${c.id}`] = 'Escribe el precio.';
+      if (c.precio && (!D(c.precio).isFinite() || D(c.precio).lt(0))) e[`precio-${c.id}`] = 'Escribe un precio válido o déjalo vacío.';
       if (c.existenciaInicial && unidad && !unidad.permiteDecimales && !D(c.existenciaInicial).isInteger()) e[`exist-${c.id}`] = 'Solo enteros.';
     });
     setErrores(e);
@@ -101,12 +110,17 @@ export default function FormProducto() {
       unidadId: unidadId!,
       umbralBajo: umbral || '0',
       kilogramosPorUnidad: kilogramosPorUnidad || null,
-      clasificaciones: clas.map((c) => ({ id: c.id, nombre: c.nombre.trim(), precio: c.precio, ...(c.nueva && c.existenciaInicial ? { existenciaInicial: c.existenciaInicial } : {}) })),
+      clasificaciones: clas.map((c) => ({
+        id: c.id,
+        nombre: c.nombre.trim(),
+        precio: c.precio ? c.precio : '0',
+        ...(c.nueva && c.existenciaInicial ? { existenciaInicial: c.existenciaInicial } : {}),
+      })),
     };
     try {
       const p = id ? await editarProducto(id, datos) : await crearProducto(datos);
       avisar(id ? 'Cambios guardados' : 'Producto agregado');
-      navegar(`/inventario/${id ?? p.id}`, { replace: true });
+      navegar(desdeProductos ? '/productos' : `/inventario/${id ?? p.id}`, { replace: true });
     } catch (e) {
       setError(mensajeError(e));
     } finally {
@@ -119,7 +133,7 @@ export default function FormProducto() {
     try {
       await archivarProducto(id!);
       avisar(`${existente?.producto.nombre} archivado`);
-      navegar('/inventario', { replace: true });
+      navegar(desdeProductos ? '/productos' : '/inventario', { replace: true });
     } catch (e) {
       setError(mensajeError(e));
       setArchivar(false);
@@ -130,7 +144,7 @@ export default function FormProducto() {
 
   return (
     <>
-      <EncabezadoSecundario titulo={id ? 'Editar producto' : 'Agregar producto'} cerrar volverA={id ? `/inventario/${id}` : '/inventario'} />
+      <EncabezadoSecundario titulo={id ? 'Editar producto' : 'Agregar producto'} cerrar volverA={desdeProductos ? '/productos' : id ? `/inventario/${id}` : '/inventario'} />
       <main className="pag-main con-enc-sec">
         <form className="pila-16 contenedor-form" style={{ margin: '0 auto', gap: 20 }} onSubmit={(e) => void guardar(e)} noValidate>
           {!enLinea && (
@@ -158,32 +172,10 @@ export default function FormProducto() {
               conBusqueda={false}
             />
           </Campo>
-          <Campo
-            etiqueta={unidad ? `Kilogramos por ${unidad.nombre}` : 'Kilogramos por unidad'}
-            id="kg-unidad"
-            error={errores.kilogramos}
-            ayuda="Configura cuánto pesa una caja, tara o presentación de este producto. Déjalo vacío si todavía no lo sabes."
-          >
-            <Entrada
-              id="kg-unidad"
-              type="number"
-              inputMode="decimal"
-              min="0.001"
-              step="0.001"
-              placeholder={unidad?.nombre === 'kg' ? '1' : 'Ej. 15'}
-              value={kilogramosPorUnidad}
-              onChange={(e) => setKilogramosPorUnidad(e.target.value.replace(/[^\d.]/g, ''))}
-              error={errores.kilogramos}
-            />
-          </Campo>
-          <Campo etiqueta="Aviso de inventario bajo" id="lw" error={errores.umbral} ayuda={unidad ? `Se avisa cuando una clasificación tenga ${umbral || '0'} ${unidad.plural} o menos.` : undefined}>
-            <Entrada id="lw" inputMode={unidad?.permiteDecimales ? 'decimal' : 'numeric'} placeholder="Ej. 15" value={umbral} onChange={(e) => setUmbral(e.target.value.replace(/[^\d.]/g, ''))} error={errores.umbral} />
-          </Campo>
-
           <section className="pila-12">
             <div>
               <h2 className="lbl">Clasificaciones</h2>
-                  <p className="hint">Cada clasificación tiene su propia existencia y precio. El tipo de empaque y su peso en kg se configuran arriba para este producto.</p>
+              <p className="hint">Solo necesitas el nombre de cada clasificación. El precio es opcional (si cambia cada día, déjalo vacío y lo capturas al vender) y el inventario entra desde Carga del día.</p>
             </div>
             {errores.clas && <p className="err-msg">{errores.clas}</p>}
             {clas.map((c, i) => {
@@ -202,21 +194,23 @@ export default function FormProducto() {
                       </button>
                     )}
                   </div>
-                  <div className="rejilla-2" style={{ gap: 12 }}>
+                  <div className={(!c.nueva || mostrarStockInicial) ? 'rejilla-2' : 'pila-8'} style={{ gap: 12 }}>
                     {c.nueva ? (
-                      <Campo etiqueta="Existencia inicial" id={`cs-${c.id}`} error={errores[`exist-${c.id}`]}>
-                        <Entrada id={`cs-${c.id}`} inputMode={unidad?.permiteDecimales ? 'decimal' : 'numeric'} placeholder="0" value={c.existenciaInicial} onChange={(e) => actualizar(c.id, { existenciaInicial: e.target.value.replace(/[^\d.]/g, '') })} />
-                      </Campo>
+                      mostrarStockInicial && (
+                        <Campo etiqueta="Existencia inicial (opcional)" id={`cs-${c.id}`} error={errores[`exist-${c.id}`]}>
+                          <Entrada id={`cs-${c.id}`} inputMode={unidad?.permiteDecimales ? 'decimal' : 'numeric'} placeholder="0" value={c.existenciaInicial} onChange={(e) => actualizar(c.id, { existenciaInicial: e.target.value.replace(/[^\d.]/g, '') })} />
+                        </Campo>
+                      )
                     ) : (
                       <div className="field">
-                        <span className="flabel">Existencia</span>
+                        <span className="flabel">Existencia actual</span>
                         <p className="num" style={{ minHeight: 48, display: 'flex', alignItems: 'center', fontWeight: 600 }}>
                           {actual && unidad ? cantidadConUnidad(actual.existencia.toString(), unidad) : '—'}
                         </p>
                       </div>
                     )}
-                    <Campo etiqueta={unidad ? `Precio por ${unidad.nombre}` : 'Precio'} id={`cp-${c.id}`} error={errores[`precio-${c.id}`]}>
-                      <EntradaImporte id={`cp-${c.id}`} valor={c.precio} alCambiar={(v) => actualizar(c.id, { precio: v })} placeholder="0.00" readOnly={!c.nueva && !puedePrecios} error={errores[`precio-${c.id}`]} />
+                    <Campo etiqueta={unidad ? `Precio sugerido por ${unidad.nombre} (opcional)` : 'Precio sugerido (opcional)'} id={`cp-${c.id}`} error={errores[`precio-${c.id}`]}>
+                      <EntradaImporte id={`cp-${c.id}`} valor={c.precio} alCambiar={(v) => actualizar(c.id, { precio: v })} placeholder="Variable" readOnly={!c.nueva && !puedePrecios} error={errores[`precio-${c.id}`]} />
                     </Campo>
                   </div>
                 </div>
@@ -226,9 +220,45 @@ export default function FormProducto() {
               <Plus className="ic" />
               Agregar clasificación
             </button>
-            {id && <p className="hint">La existencia se ajusta desde Compras o Mermas / Ajustes. Quitar una clasificación la archiva; su historial se conserva.</p>}
+            {id && <p className="hint">El inventario entra desde Carga del día o Compras. Quitar una clasificación la archiva; su historial se conserva.</p>}
             {id && !puedePrecios && <p className="hint">Tu rol no permite cambiar precios.</p>}
           </section>
+
+          <details className="card" style={{ padding: 14 }} open={Boolean(errores.kilogramos || errores.umbral || Object.keys(errores).some((k) => k.startsWith('exist-')))}>
+            <summary className="fila-sep" style={{ cursor: 'pointer', fontWeight: 600, fontSize: 15, listStyle: 'none' }}>
+              <span>Opciones avanzadas (peso, alerta y stock inicial)</span>
+              <ChevronDown className="ic t-aux" />
+            </summary>
+            <div className="pila-12" style={{ marginTop: 14 }}>
+              <Campo
+                etiqueta={unidad ? `Kilogramos por ${unidad.nombre} (opcional)` : 'Kilogramos por unidad (opcional)'}
+                id="kg-unidad"
+                error={errores.kilogramos}
+                ayuda="Configura cuánto pesa una caja, tara o presentación. Déjalo vacío si no aplica."
+              >
+                <Entrada
+                  id="kg-unidad"
+                  type="number"
+                  inputMode="decimal"
+                  min="0.001"
+                  step="0.001"
+                  placeholder={unidad?.nombre === 'kg' ? '1' : 'Ej. 15'}
+                  value={kilogramosPorUnidad}
+                  onChange={(e) => setKilogramosPorUnidad(e.target.value.replace(/[^\d.]/g, ''))}
+                  error={errores.kilogramos}
+                />
+              </Campo>
+              <Campo etiqueta="Aviso de inventario bajo (opcional)" id="lw" error={errores.umbral} ayuda={unidad ? `Se avisa cuando una clasificación tenga ${umbral || '0'} ${unidad.plural} o menos.` : undefined}>
+                <Entrada id="lw" inputMode={unidad?.permiteDecimales ? 'decimal' : 'numeric'} placeholder="Ej. 15" value={umbral} onChange={(e) => setUmbral(e.target.value.replace(/[^\d.]/g, ''))} error={errores.umbral} />
+              </Campo>
+              {clas.some((c) => c.nueva) && (
+                <label className="fila" style={{ gap: 10, cursor: 'pointer', fontSize: 14 }}>
+                  <input type="checkbox" checked={mostrarStockInicial} onChange={(e) => setMostrarStockInicial(e.target.checked)} />
+                  <span>Capturar existencia inicial en nuevas clasificaciones (normalmente se registra en Carga del día)</span>
+                </label>
+              )}
+            </div>
+          </details>
 
           {error && (
             <AvisoLinea tono="err" icono={<CircleAlert className="ic" />}>

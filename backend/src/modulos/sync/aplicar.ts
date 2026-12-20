@@ -126,8 +126,8 @@ async function aplicarVenta(tx: Tx, datos: unknown, ctx: ContextoAplicacion): Pr
     const f = cat.get(r.clasificacionId);
     if (!f) throw new Rechazo('Un producto de la venta no existe.');
     validarCantidad(r.cantidad, f.u.permiteDecimales);
-    // El precio aplicado distinto al de referencia requiere permiso (decisiones técnicas §2.9).
-    if (!D(r.precio).eq(r.precioReferencia)) exigirPermiso(autor, 'ventas.modificar_precio', 'cambiar el precio en una venta');
+    // El precio aplicado distinto al de referencia requiere permiso (salvo si el catálogo es variable = $0).
+    if (D(r.precioReferencia).gt(0) && !D(r.precio).eq(r.precioReferencia)) exigirPermiso(autor, 'ventas.modificar_precio', 'cambiar el precio en una venta');
     return {
       linea,
       clasificacionId: f.c.id,

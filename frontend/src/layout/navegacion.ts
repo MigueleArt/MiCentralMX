@@ -12,6 +12,7 @@ import {
   Receipt,
   Settings,
   ShoppingCart,
+  Tag,
   Truck,
   UserCog,
   Users,
@@ -31,6 +32,7 @@ export interface Destino {
 
 const D = {
   inicio: { ruta: '/', texto: 'Inicio', icono: House },
+  productos: { ruta: '/productos', texto: 'Productos', icono: Tag, permiso: 'inventario.ver' },
   carga: { ruta: '/carga', texto: 'Carga del día', icono: Truck },
   inventario: { ruta: '/inventario', texto: 'Inventario', icono: Package, permiso: 'inventario.ver' },
   ventas: { ruta: '/ventas', texto: 'Ventas', icono: Receipt },
@@ -59,6 +61,7 @@ export const MODULOS_ELEGIBLES_MOVIL: Destino[] = [
   D.ventas,
   D.deudas,
   D.inventario,
+  D.productos,
   { ...D.carga, texto: 'Carga' },
   D.clientes,
   D.compras,
@@ -74,14 +77,14 @@ export const MODULOS_ELEGIBLES_MOVIL: Destino[] = [
 export const RUTAS_MOVIL_PREDETERMINADAS = ['/ventas', '/deudas', '/inventario'] as const;
 
 /** Rail de tablet, como en el prototipo. */
-export const NAV_TABLET: Destino[] = [D.inicio, D.carga, D.inventario, D.ventas, D.clientes, D.deudas, D.compras, D.pagos, D.mas];
+export const NAV_TABLET: Destino[] = [D.inicio, D.productos, D.carga, D.inventario, D.ventas, D.clientes, D.deudas, D.compras, D.pagos, D.mas];
 
 /** Barra lateral de PC, como en el prototipo. */
-export const NAV_PC_OPERACION: Destino[] = [D.inicio, D.carga, D.inventario, D.ventas, D.compras, D.clientes, D.proveedores, D.pagos, D.deudas, D.envases, D.mermas];
+export const NAV_PC_OPERACION: Destino[] = [D.inicio, D.productos, D.carga, D.inventario, D.ventas, D.compras, D.clientes, D.proveedores, D.pagos, D.deudas, D.envases, D.mermas];
 export const NAV_PC_ADMIN: Destino[] = [D.reportes, D.revisiones, D.usuarios, D.historial, D.configuracion];
 
 /** Pantalla "Más" del teléfono. */
-export const MAS_OPERACION: Destino[] = [D.carga, D.clientes, D.compras, D.proveedores, D.pagos, D.envases, { ...D.mermas, texto: 'Mermas / Ajustes' }];
+export const MAS_OPERACION: Destino[] = [D.productos, D.carga, D.clientes, D.compras, D.proveedores, D.pagos, D.envases, { ...D.mermas, texto: 'Mermas / Ajustes' }];
 export const MAS_ADMIN: Destino[] = [D.reportes, D.revisiones, { ...D.usuarios, texto: 'Usuarios' }, D.historial, D.configuracion];
 
 export const ICONO_LISTA = ClipboardList;

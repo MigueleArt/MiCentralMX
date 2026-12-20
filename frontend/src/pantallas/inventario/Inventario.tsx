@@ -11,7 +11,7 @@ import { cantidadConUnidad } from '../../dominio/formato';
 import { useFormato } from '../../hooks/useFormato';
 import { useCatalogo } from '../../hooks/useDatosLocales';
 import { EncabezadoPagina } from '../../layout/Encabezados';
-import { formatoMXN, sumar } from '../../lib/dinero';
+import { D, formatoMXN, sumar } from '../../lib/dinero';
 import Decimal from 'decimal.js';
 import { AlertasConciliacion } from './AlertasConciliacion';
 
@@ -108,7 +108,7 @@ export default function Inventario() {
                   <InsigniaInventario bajo={c.bajo} sin={c.sinExistencia} />
                 </span>
                 <span className="num" style={{ width: 64, textAlign: 'right' }}>
-                  {formatoMXN(c.clasificacion.precio)}
+                  {D(c.clasificacion.precio).eq(0) ? <span className="t-aux">Variable</span> : formatoMXN(c.clasificacion.precio)}
                 </span>
                 {puede('ventas.crear') && c.existencia.gt(0) && (
                   <Link className="btn btn-p btn-sm" to={`/ventas/nueva?clasificacion=${c.clasificacion.id}`} aria-label={`Vender ${p.producto.nombre}, ${c.clasificacion.nombre}`} style={{ minHeight: 40, padding: '0 9px' }}>
@@ -150,7 +150,9 @@ export default function Inventario() {
                     </td>
                     <td><span className="inventario-clasificacion">{c.clasificacion.nombre}</span></td>
                     <td className="r num" style={{ fontWeight: 600 }}>{existencia(p, c.existencia)}</td>
-                    <td className="r num">{formatoMXN(c.clasificacion.precio)}</td>
+                    <td className="r num">
+                      {D(c.clasificacion.precio).eq(0) ? <span className="t-aux">Variable</span> : formatoMXN(c.clasificacion.precio)}
+                    </td>
                     <td>
                       {c.sinExistencia || c.bajo ? (
                         <InsigniaInventario bajo={c.bajo} sin={c.sinExistencia} />

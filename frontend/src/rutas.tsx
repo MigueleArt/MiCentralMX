@@ -24,6 +24,7 @@ import DetalleDeuda from './pantallas/deudas/DetalleDeuda';
 import HistorialDeuda from './pantallas/deudas/HistorialDeuda';
 import Cobrar from './pantallas/deudas/Cobrar';
 import Inventario from './pantallas/inventario/Inventario';
+import Productos from './pantallas/inventario/Productos';
 import DetalleProducto from './pantallas/inventario/DetalleProducto';
 import FormProducto from './pantallas/inventario/FormProducto';
 import MermasAjustes from './pantallas/inventario/MermasAjustes';
@@ -123,6 +124,7 @@ export const router = createBrowserRouter([
           { path: 'carga/nueva', element: conCualquiera(['cargas.registrar', 'ventas.crear'], <OperacionDiaria />) },
           { path: 'carga/registro', element: con('cargas.registrar', <NuevaCarga />) },
           { path: 'carga/:id', element: <DetalleCarga /> },
+          { path: 'productos', element: con('inventario.ver', <Productos />) },
           { path: 'inventario', element: con('inventario.ver', <Inventario />) },
           { path: 'inventario/precios', element: con('catalogo.editar_precios', <PreciosHoy />) },
           { path: 'inventario/nuevo', element: con('catalogo.editar', <FormProducto />) },

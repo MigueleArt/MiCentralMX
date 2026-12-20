@@ -135,7 +135,9 @@ export default function DetalleProducto() {
                         </p>
                       </div>
                       <div style={{ textAlign: 'right' }}>
-                        <p className="num" style={{ fontWeight: 700 }}>{formatoMXN(c.clasificacion.precio)}</p>
+                        <p className="num" style={{ fontWeight: 700 }}>
+                          {D(c.clasificacion.precio).eq(0) ? <span className="t-aux" style={{ fontWeight: 500 }}>Precio variable</span> : formatoMXN(c.clasificacion.precio)}
+                        </p>
                         {c.clasificacion.ultimoCosto && <p className="t-aux num">Costo {formatoMXN(c.clasificacion.ultimoCosto)}</p>}
                       </div>
                     </div>

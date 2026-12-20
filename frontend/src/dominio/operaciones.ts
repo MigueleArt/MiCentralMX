@@ -138,7 +138,7 @@ export async function registrarVenta(entrada: EntradaVenta): Promise<Venta> {
     validarCantidad(r.cantidad, p.unidad.permiteDecimales, `cantidad-${i}`);
     const precio = D(r.precio);
     if (!precio.isFinite() || precio.lt(0)) throw new ErrorValidacion('Escribe un precio válido.', `precio-${i}`);
-    if (!precio.eq(c.clasificacion.precio)) exigirPermiso(sesion, 'ventas.modificar_precio', 'cambiar el precio en una venta');
+    if (D(c.clasificacion.precio).gt(0) && !precio.eq(c.clasificacion.precio)) exigirPermiso(sesion, 'ventas.modificar_precio', 'cambiar el precio en una venta');
     return {
       clasificacionId: c.clasificacion.id,
       productoId: p.producto.id,
