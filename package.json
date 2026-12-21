@@ -7,6 +7,8 @@
     "frontend"
   ],
   "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:demo": "npm run dev:demo --workspace frontend",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm test --workspace backend && npm test --workspace frontend",
     "test:unit": "npm run test:unit --workspace frontend",
